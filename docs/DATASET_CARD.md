@@ -2,7 +2,7 @@
 
 ## Identity and provenance
 
-- **Dataset name** — 2025 Sony Open in Hawaii and Mexico Open at VidantaWorld.
+- **Dataset name** — PGA Tour 2025 Round 1 cut-forecast dataset.
 - **Source owner** — ESPN supplies the scores and leaderboard. The PGA Tour
   provides official round reports for verification.
 - **Retrieval method and date** — Downloaded two 2025 season CSVs from
@@ -21,8 +21,10 @@
 
 - **What does one row represent?** One golfer who completed Round 1. Each raw
   scorecard row represents one hole played by one golfer in one round.
-- **What population or process produced the rows?** The 143 golfers who
-  completed Round 1 at the Sony Open and the 132 at the Mexico Open.
+- **What population or process produced the rows?** Golfers with complete
+  Round 1 scorecards at the selected 2025 PGA Tour events. Seven events are
+  listed in the [event manifest](../configs/pga_events.csv). The Sony Open
+  remains a development example for checking ingestion.
 - **Which units repeat, interact, or depend on one another?** Golfers can enter
   multiple events. Golfers in the same event share course conditions and a cut
   line.
@@ -43,6 +45,7 @@
 | `birdies` | Number of Round 1 holes played exactly one stroke under par. |
 | `bogeys_or_worse` | Number of Round 1 holes played at least one stroke over par. |
 | `made_cut` | `1` for a 36-hole total at or below the event's cut line, `0` for a higher total, and blank when Round 2 is incomplete. |
+| `tournament_name`, `event_date`, `partition` | Event metadata for identification, chronological splitting, and evaluation. |
 
 The feature columns use scores and pars from Round 1 only. Round 2 scores and
 the official cut line determine the target. Use completed outcomes for
@@ -52,6 +55,24 @@ supervised cut prediction.
 | --- | --- | --- | --- | --- | --- |
 | [Sony Open](https://pgatourmedia.pgatourhq.com/static-assets/page/files/tours/2025/pgatour/sonyopeninhawaii/roundInfo/2025_Sony_Open_R2_Notes.pdf) | `401703490` | 137 | 76 | 65 | 2 |
 | [Mexico Open](https://pgatourmedia.pgatourhq.com/static-assets/page/files/tours/2025/pgatour/mexicoopenatvidantaworld/roundInfo/R2_Notes.pdf) | `401703496` | 139 | 77 | 55 | 0 |
+
+The [event manifest](../configs/pga_events.csv) links the PGA Tour's Round 1
+and Round 2 reports for all seven modeling events. Round 1 reports document the
+opening day leaderboard, and Round 2 reports document official cut lines and
+counts. The builder reconciles the modeled count of made cuts to the official
+count for every event.
+
+## Evaluation partitions
+
+| Partition | Tournaments | Players with cut outcomes |
+| --- | --- | ---: |
+| Training | Mexico Open, Cognizant Classic, Valero Texas Open, Rocket Classic | 576 |
+| Validation | John Deere Classic | 153 |
+| Final test | Wyndham Championship, Procore Championship | 293 |
+
+All rows from a tournament share the same partition. The first experiment
+uses the labeled training rows to fit, then evaluates on John Deere. The two
+final-test tournaments are reserved for the model-selection milestone.
 
 ## Data access and privacy
 
@@ -76,6 +97,10 @@ data = Path("data/local")
 table = build_round_one_table(data, event_id=401703496, cut_strokes=139)
 table.to_csv(data / "mexico_open_round1.csv", index=False)
 ```
+
+Run `uv run --locked python scripts/evaluate_pga_cut.py` to build the modeling
+table and reproduce the first validation comparison. It writes
+`pga_round1.csv` and `pga_cut_validation_metrics.csv` under `data/local/`.
 
 ## Representativeness and limitations
 
