@@ -7,6 +7,8 @@ from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
 from dsm_project.algorithms.student.boosting import LogisticGradientBoostingClassifier
+from dsm_project.algorithms.student.clustering import DBSCANClusterer, LloydKMeans
+from dsm_project.algorithms.student.decomposition import PrincipalComponentProjector
 from dsm_project.algorithms.student.forests import RandomForestClassifier
 from dsm_project.algorithms.student.logistic import BatchLogisticClassifier
 from dsm_project.algorithms.student.neighbors import UniformKNNClassifier
@@ -24,8 +26,11 @@ EstimatorFactory = Callable[..., Any]
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
     "batch_logistic_regression": BatchLogisticClassifier,
+    "dbscan": DBSCANClusterer,
     "gini_classification_tree": GiniTreeClassifier,
+    "lloyd_kmeans": LloydKMeans,
     "logistic_gradient_boosting": LogisticGradientBoostingClassifier,
+    "principal_component_projector": PrincipalComponentProjector,
     "random_forest_classifier": RandomForestClassifier,
     "single_hidden_layer_classifier": SingleHiddenLayerClassifier,
     "squared_error_regression_tree": SquaredErrorTreeRegressor,

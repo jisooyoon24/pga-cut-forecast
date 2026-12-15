@@ -29,8 +29,9 @@ official 36-hole cut supplies the classification target.
 | Random forest | Compare bootstrap aggregation against a single cut classifier | Yes | Tests whether averaging trees with randomly sampled split features improves cut probabilities | `notebooks/04-random-forest-cut-forecast.ipynb` |
 | Gradient boosting | Compare additive corrections with random-forest averaging | Yes | Fits a sequence of regression trees to Bernoulli pseudo-residuals to estimate cut probabilities | `notebooks/05-gradient-boosting-cut-forecast.ipynb` |
 | Neural network | Make-the-cut classification | Yes | Tests whether a nonlinear hidden layer improves cut probabilities over matched profile logistic regression | `notebooks/06-neural-network-cut-forecast.ipynb` |
-| K-means and DBSCAN | Explore opening-round profiles | Yes | Tests centroid-based and density-based groupings | Planned |
-| PCA | Summarize variation in opening-round profiles | Yes | Projects correlated features onto a smaller feature space | Planned |
+| PCA | Summarize variation in opening-round profiles | Yes | Projects correlated Round 1 features and checks reconstruction on a later event | `notebooks/07-round-one-scoring-profiles.ipynb` |
+| K-means | Explore compact opening-round profiles | Yes | Assigns golfers to nearby centers and checks agreement across seeds | `notebooks/07-round-one-scoring-profiles.ipynb` |
+| DBSCAN | Explore dense profiles and unusual opening rounds | Yes | Audits how density clusters and noise change with the neighborhood radius | `notebooks/07-round-one-scoring-profiles.ipynb` |
 
 ## Evaluation contract
 
@@ -67,6 +68,12 @@ scorecards in that event. Compute that mean only to define the outcome. Compare
 the models with the training median using mean absolute error in strokes and
 report root mean squared error to show the influence of larger misses.
 
+For the profile study, set aside both final-test events before building the
+development table. Fit a scaler and two PCA components using all training
+golfers with Round 1 profiles. Fit K-means and DBSCAN in the resulting training
+coordinates. Use John Deere to check reconstruction and nearest-center
+assignment. Training cut outcomes enter only the final descriptive summaries.
+
 ## System interfaces
 
 Run `uv run --locked python scripts/evaluate_pga_cut.py` and
@@ -79,6 +86,8 @@ Use `--compare-boosting` to compare both ensembles and write
 `data/local/pga_boosting_validation_metrics.csv`.
 Use `--compare-neural-network` to compare the network against profile
 logistic regression and write `data/local/pga_neural_network_validation_metrics.csv`.
+Run `uv run --locked python scripts/evaluate_pga_profiles.py` for aggregate PCA
+and clustering evidence in the same local directory.
 The planned product will show the golfer's opening score and cut probability
 through the template's service
 once a model has been selected and packaged.
