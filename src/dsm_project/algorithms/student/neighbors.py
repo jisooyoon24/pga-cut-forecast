@@ -18,22 +18,24 @@ class UniformKNNClassifier(ClassifierMixin, BaseEstimator):
     independent of training row order when the boundary cuts through a group
     of golfers with identical scores.
 
-    Parameters: 
+    Parameters
+    ----------
     n_neighbors : int, default=5
-    - Positive neighborhood size, at most the number of training rows.
-    - Ties can expand the neighborhood beyond this size.
+        Positive neighborhood size, at most the number of training rows.
+        Ties can expand the neighborhood beyond this size.
 
-    Attributes:
+    Attributes
+    ----------
     classes_ : ndarray
-    - Sorted class labels in probability-column order.
+        Sorted class labels in probability-column order.
     training_features_ : ndarray of shape (n_samples, n_features)
-    - Copy of the finite numeric feature matrix retained for prediction.
+        Copy of the finite numeric feature matrix retained for prediction.
     training_class_indices_ : ndarray of shape (n_samples,)
-    -Indices of the training labels into ``classes_``.
+        Indices of the training labels into ``classes_``.
     n_features_in_ : int
-    - Number of input features.
+        Number of input features.
     n_neighbors_ : int
-    - Neighborhood size validated during fitting.
+        Neighborhood size validated during fitting.
     """
 
     def __init__(self, *, n_neighbors: int = 5) -> None:
@@ -63,7 +65,7 @@ class UniformKNNClassifier(ClassifierMixin, BaseEstimator):
         return self
 
     def predict_proba(self, features: ArrayLike) -> NDArray[np.float64]:
-        """Return uniform neighbor vote proportions in "classes_" order."""
+        """Return uniform neighbor vote proportions in ``classes_`` order."""
         if not hasattr(self, "training_features_"):
             raise RuntimeError("fit must be called before predict_proba")
         array = check_array(features, dtype=np.float64)
