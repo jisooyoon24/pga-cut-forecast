@@ -39,19 +39,21 @@ class GiniTreeClassifier(ClassifierMixin, BaseEstimator):
     to the left. The search breaks ties by feature order, then by the smallest
     threshold. Each leaf predicts the training proportions of the classes.
 
-    Parameters:
+    Parameters
+    ----------
     max_depth : int, default=2
-    - Maximum splits on a path from the root to a leaf.
+        Maximum splits on a path from the root to a leaf.
     min_samples_leaf : int, default=1
-    - Minimum number of training rows allowed in each child of a split.
+        Minimum number of training rows allowed in each child of a split.
 
-    Attributes:
+    Attributes
+    ----------
     classes_ : ndarray
-    - Sorted class labels in the order of the columns in "predict_proba".
+        Sorted class labels in the order of the columns in ``predict_proba``.
     n_features_in_ : int
-    - Number of numeric features seen during fitting.
+        Number of numeric features seen during fitting.
     tree_ : _Split or _Leaf
-    -Fitted root node containing either a decision or leaf probabilities.
+        Fitted root node containing either a decision or leaf probabilities.
     """
 
     def __init__(self, *, max_depth: int = 2, min_samples_leaf: int = 1) -> None:
@@ -127,17 +129,19 @@ class SquaredErrorTreeRegressor(RegressorMixin, BaseEstimator):
     value equal to the threshold goes left. A terminal node predicts the
     arithmetic mean of its training targets.
 
-    Parameters:
+    Parameters
+    ----------
     max_depth : int, default=2
-    - Maximum number of splits on any path from the root.
+        Maximum number of splits on any path from the root.
     min_samples_leaf : int, default=1
-    - Minimum number of training rows in either child of a split.
+        Minimum number of training rows in either child of a split.
 
-    Attributes:
+    Attributes
+    ----------
     n_features_in_ : int
-    - Number of feature columns seen during fitting.
+        Number of feature columns seen during fitting.
     tree_ : _Split or _RegressionLeaf
-    - Fitted root containing either a decision or a leaf mean.
+        Fitted root containing either a decision or a leaf mean.
     """
 
     def __init__(self, *, max_depth: int = 2, min_samples_leaf: int = 1) -> None:

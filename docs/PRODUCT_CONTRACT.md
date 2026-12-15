@@ -23,7 +23,7 @@ official 36-hole cut supplies the classification target.
 | --- | --- | --- | --- | --- |
 | Linear regression | Forecast Round 2 strokes relative to the field | Yes | Fits a continuous target with an affine least-squares model | `notebooks/02-round-two-scoring.ipynb` uses the template's batch-gradient exemplar |
 | Logistic regression | Estimate probability of making the cut | Yes | Bernoulli target and a probability forecast | `notebooks/01-round-one-cut-forecast.ipynb` |
-| Nearest neighbors | Make-the-cut classification | Yes | Estimates probabilities from similar opening-round profiles | Planned |
+| Nearest neighbors | Make-the-cut classification | Yes | Compares neighborhoods formed from score alone with neighborhoods formed from score and hole outcomes | `notebooks/03-nearest-neighbors-cut-forecast.ipynb` |
 | Classification tree | Make-the-cut classification | Yes | Estimates cut probabilities within score ranges learned from training tournaments | `notebooks/01-round-one-cut-forecast.ipynb` |
 | Regression tree | Predict Round 2 scoring | Yes | Estimates mean Round 2 scores within learned Round 1 score bands | `notebooks/02-round-two-scoring.ipynb` |
 | Random forest and gradient boosting | Compare ensembles against single trees | Yes | Tests variance reduction and sequential residual fitting | Planned |
@@ -41,6 +41,11 @@ Evaluate probabilities with Brier score and inspect balanced accuracy at a
 Inspect errors by Round 1 score. A single validation event limits evidence
 about variation across tournaments.
 
+For nearest neighbors, compare (k=15,45,90) using score alone and a
+profile with Round 1 score, birdies, and bogeys or worse. Fit the profile
+scaler on training golfers. Use validation Brier score to compare candidates
+and retain all six KNN results.
+
 For regression, predict Round 2 strokes minus the mean of completed Round 2
 scorecards in that event. Compute that mean only to define the outcome. Compare
 the models with the training median using mean absolute error in strokes and
@@ -50,7 +55,9 @@ report root mean squared error to show the influence of larger misses.
 
 Run `uv run --locked python scripts/evaluate_pga_cut.py` and
 `uv run --locked python scripts/evaluate_pga_round_two.py` to write the local
-modeling tables and validation metrics. The planned product will show the
+modeling tables and validation metrics. Add `--compare-neighbors` to the cut
+experiment to include KNN and write `data/local/pga_knn_validation_metrics.csv`.
+The planned product will show the
 golfer's opening score and cut probability through the template's service
 once a model has been selected and packaged.
 

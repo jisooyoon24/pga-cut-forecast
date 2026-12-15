@@ -86,3 +86,30 @@ def test_cut_validation_discards_missing_labels_and_ignores_test_outcomes() -> N
     np.testing.assert_allclose(result.predictions["Student classification tree"], 0.5)
     pd.testing.assert_frame_equal(changed.metrics, result.metrics)
     pd.testing.assert_frame_equal(changed.predictions, result.predictions)
+
+
+def test_neighbor_comparison_uses_only_training_profiles_and_labels() -> None:
+    dataset = pd.DataFrame(
+        {
+            "tournament_id": [1] * 100 + [2, 2, 3],
+            "player_id": np.arange(103),
+            "round1_to_par": [-3, -1, 0, 3] * 25 + [-2, 1, 0],
+            "birdies": [5, 4, 3, 1] * 25 + [4, 3, 10],
+            "bogeys_or_worse": [2, 3, 3, 4] * 25 + [2, 4, 10],
+            "made_cut": [1, 1, 0, 0] * 25 + [0, 1, 0],
+            "partition": ["train"] * 100 + ["validation", "validation", "test"],
+        }
+    )
+    result = evaluate_cut_validation(dataset, compare_neighbors=True)
+    changed = dataset.copy()
+    changed.loc[changed["partition"].eq("test"), ["birdies", "made_cut"]] = [0, 1]
+    changed.loc[changed["partition"].eq("validation"), "made_cut"] = [1, 0]
+    rerun = evaluate_cut_validation(changed, compare_neighbors=True)
+
+    candidates = result.metrics["model"]
+    assert candidates.str.startswith("KNN").sum() == 6
+    score_column = "KNN score only (k=15)"
+    np.testing.assert_allclose(result.predictions[score_column], [1.0, 0.0])
+    pd.testing.assert_frame_equal(
+        result.predictions[candidates], rerun.predictions[candidates]
+    )

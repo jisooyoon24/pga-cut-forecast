@@ -7,6 +7,7 @@ from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
 from dsm_project.algorithms.student.logistic import BatchLogisticClassifier
+from dsm_project.algorithms.student.neighbors import UniformKNNClassifier
 from dsm_project.algorithms.student.trees import (
     GiniTreeClassifier,
     SquaredErrorTreeRegressor,
@@ -22,6 +23,7 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_logistic_regression": BatchLogisticClassifier,
     "gini_classification_tree": GiniTreeClassifier,
     "squared_error_regression_tree": SquaredErrorTreeRegressor,
+    "uniform_knn_classifier": UniformKNNClassifier,
 }
 
 
@@ -34,15 +36,17 @@ def registered_student_algorithms() -> tuple[str, ...]:
 def create_student_algorithm(name: str, **parameters: Any) -> Any:
     """Construct a registered student estimator.
 
-    Parameters:
+    Parameters
+    ----------
     name
-    - Stable registry name recorded in configuration and model metadata.
+        Stable registry name recorded in configuration and model metadata.
     **parameters
-    - Explicit constructor parameters for the selected estimator.
+        Explicit constructor parameters for the selected estimator.
 
-    Raises:
+    Raises
+    ------
     ValueError
-    - If "name" has not been registered as student-owned code.
+        If ``name`` has not been registered as student-owned code.
     """
 
     try:
