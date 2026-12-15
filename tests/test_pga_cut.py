@@ -10,7 +10,10 @@ from sklearn.linear_model import LogisticRegression
 from dsm_project.algorithms.registry import create_student_algorithm
 from dsm_project.algorithms.student.logistic import BatchLogisticClassifier
 from dsm_project.data import build_pga_cut_dataset
-from dsm_project.experiments.pga_cut import evaluate_cut_validation
+from dsm_project.experiments.pga_cut import (
+    ROUND_ONE_PROFILE_COLUMNS,
+    evaluate_cut_validation,
+)
 
 
 def test_logistic_recovers_the_intercept_only_bernoulli_model() -> None:
@@ -100,7 +103,11 @@ def test_profile_comparisons_use_only_training_profiles_and_labels() -> None:
             "partition": ["train"] * 100 + ["validation", "validation", "test"],
         }
     )
-    profiles = {"compare_neighbors": True, "compare_boosting": True}
+    profiles = {
+        "compare_neighbors": True,
+        "compare_boosting": True,
+        "compare_neural_network": True,
+    }
     result = evaluate_cut_validation(dataset, **profiles)
     changed = dataset.copy()
     changed.loc[changed["partition"].eq("test"), ["birdies", "made_cut"]] = [0, 1]
@@ -116,6 +123,10 @@ def test_profile_comparisons_use_only_training_profiles_and_labels() -> None:
     assert result.gradient_boosting is not None
     assert result.gradient_boosting.n_features_in_ == 3
     assert result.gradient_boosting.initial_logit_ == 0.0
+    assert {"Profile logistic regression", "Neural network"} <= set(candidates)
+    assert result.neural_network is not None
+    training = dataset.loc[dataset["partition"].eq("train"), ROUND_ONE_PROFILE_COLUMNS]
+    np.testing.assert_allclose(result.neural_network[0].mean_, training.mean())
     score_column = "KNN score only (k=15)"
     np.testing.assert_allclose(result.predictions[score_column], [1.0, 0.0])
     pd.testing.assert_frame_equal(

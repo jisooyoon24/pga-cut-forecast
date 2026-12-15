@@ -28,7 +28,7 @@ official 36-hole cut supplies the classification target.
 | Regression tree | Predict Round 2 scoring | Yes | Estimates mean Round 2 scores within learned Round 1 score bands | `notebooks/02-round-two-scoring.ipynb` |
 | Random forest | Compare bootstrap aggregation against a single cut classifier | Yes | Tests whether averaging trees with randomly sampled split features improves cut probabilities | `notebooks/04-random-forest-cut-forecast.ipynb` |
 | Gradient boosting | Compare additive corrections with random-forest averaging | Yes | Fits a sequence of regression trees to Bernoulli pseudo-residuals to estimate cut probabilities | `notebooks/05-gradient-boosting-cut-forecast.ipynb` |
-| Neural network | Make-the-cut classification | Yes | Tests whether nonlinear combinations of opening-round features improve forecasts | Planned |
+| Neural network | Make-the-cut classification | Yes | Tests whether a nonlinear hidden layer improves cut probabilities over matched profile logistic regression | `notebooks/06-neural-network-cut-forecast.ipynb` |
 | K-means and DBSCAN | Explore opening-round profiles | Yes | Tests centroid-based and density-based groupings | Planned |
 | PCA | Summarize variation in opening-round profiles | Yes | Projects correlated features onto a smaller feature space | Planned |
 
@@ -57,6 +57,11 @@ profile ensembles. Boosting starts at the training make-cut log-odds and
 uses 64 depth-two residual trees, a 20-golfer minimum in each child, and
 shrinkage of 0.25.
 
+Compare the neural network with logistic regression using the same three
+features and training-only scaling. The network uses eight tanh hidden units
+and a sigmoid output. Train with binary cross-entropy for 2,000 full-batch
+updates, learning rate 0.1, and seed 438.
+
 For regression, predict Round 2 strokes minus the mean of completed Round 2
 scorecards in that event. Compute that mean only to define the outcome. Compare
 the models with the training median using mean absolute error in strokes and
@@ -72,6 +77,8 @@ Use `--compare-forest` to include the profile trees and write
 `data/local/pga_forest_validation_metrics.csv`.
 Use `--compare-boosting` to compare both ensembles and write
 `data/local/pga_boosting_validation_metrics.csv`.
+Use `--compare-neural-network` to compare the network against profile
+logistic regression and write `data/local/pga_neural_network_validation_metrics.csv`.
 The planned product will show the golfer's opening score and cut probability
 through the template's service
 once a model has been selected and packaged.
