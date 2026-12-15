@@ -9,7 +9,12 @@ JOIN_KEYS = ["tournament_id", "player_id"]
 
 
 def build_round_one_table(
-    data_directory: Path, event_id: int, cut_strokes: int, *, season: int = 2025
+    data_directory: Path,
+    event_id: int,
+    cut_strokes: int,
+    *,
+    season: int = 2025,
+    include_round2_strokes: bool = False,
 ) -> pd.DataFrame:
     """Build one row per golfer with Round 1 features and a 36-hole cut label.
 
@@ -22,6 +27,8 @@ def build_round_one_table(
     - Official maximum total strokes to make the cut after two rounds.
     season : int, default=2025
     - Year in the names of the two source files.
+    include_round2_strokes : bool, default=False
+    - Keep the completed Round 2 stroke totals for constructing outcomes.
 
     Returns:
     pandas.DataFrame
@@ -95,4 +102,7 @@ def build_round_one_table(
     table["made_cut"] = (
         total_strokes.le(cut_strokes).astype("Int64").where(total_strokes.notna())
     )
-    return table.drop(columns=["holes_played", "_merge", "round2_strokes"])
+    table = table.drop(columns=["holes_played", "_merge"])
+    if include_round2_strokes:
+        return table
+    return table.drop(columns="round2_strokes")

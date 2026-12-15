@@ -7,6 +7,7 @@ import pandas as pd
 from dsm_project.data.round_one import build_round_one_table
 
 PARTITIONS = ("train", "validation", "test")
+ROUND_TWO_TARGET = "round2_vs_field"
 EVENT_COLUMNS = [
     "tournament_id",
     "tournament_name",
@@ -35,6 +36,37 @@ def build_pga_cut_dataset(data_directory: Path, events_path: Path) -> pd.DataFra
     - If event IDs repeat, partitions overlap in time, or the cut counts 
     disagree with the event manifest.
     """
+    events = _load_ordered_events(events_path)
+    return _build_event_tables(data_directory, events)
+
+
+def build_pga_round_two_dataset(
+    data_directory: Path, events_path: Path
+) -> pd.DataFrame:
+    """Build the Round 2 regression table for the training and validation events.
+
+    Parameters:
+    data_directory : Path
+    - Directory with the season scorecard and leaderboard exports.
+    events_path : Path
+    - Manifest that defines whole-tournament chronological partitions.
+
+    Returns:
+    pandas.DataFrame
+    - One row per Round 1 golfer. The regression target is the golfer's
+    Round 2 strokes minus the same tournament's mean for completed Round
+    2 scorecards. Incomplete rounds have a missing target.
+    """
+    events = _load_ordered_events(events_path)
+    development_events = events.loc[events["partition"].isin(["train", "validation"])]
+    table = _build_event_tables(
+        data_directory, development_events, include_round2_strokes=True
+    )
+    field_mean = table.groupby("tournament_id")["round2_strokes"].transform("mean")
+    return table.assign(**{ROUND_TWO_TARGET: table["round2_strokes"] - field_mean})
+
+
+def _load_ordered_events(events_path: Path) -> pd.DataFrame:
     events = pd.read_csv(events_path, usecols=EVENT_COLUMNS)
     if events.isna().any().any() or events["tournament_id"].duplicated().any():
         raise ValueError("Each tournament needs one complete event record.")
@@ -45,14 +77,20 @@ def build_pga_cut_dataset(data_directory: Path, events_path: Path) -> pd.DataFra
     dates = dates.reindex(PARTITIONS)
     if (dates["max"].to_numpy()[:-1] >= dates["min"].to_numpy()[1:]).any():
         raise ValueError("Train, validation, and test events must be chronological.")
+    return events.sort_values("event_date")
 
+
+def _build_event_tables(
+    data_directory: Path, events: pd.DataFrame, *, include_round2_strokes: bool = False
+) -> pd.DataFrame:
     tables = []
-    for event in events.sort_values("event_date").itertuples(index=False):
+    for event in events.itertuples(index=False):
         table = build_round_one_table(
             data_directory,
             event_id=event.tournament_id,
             cut_strokes=event.cut_strokes,
             season=event.event_date.year,
+            include_round2_strokes=include_round2_strokes,
         )
         if table["made_cut"].sum() != event.expected_made_cut:
             raise ValueError(

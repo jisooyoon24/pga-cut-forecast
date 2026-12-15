@@ -5,7 +5,8 @@
 A tournament analyst uses the probability of making the cut to decide which
 golfers to follow in Round 2. The first experiment asks whether an opening
 score relative to par improves upon assigning the same historical cut rate
-to each golfer.
+to each golfer. The second asks whether opening score forecasts how many
+strokes a golfer will take relative to the field in Round 2.
 
 ## Dataset suite
 
@@ -20,11 +21,11 @@ official 36-hole cut supplies the classification target.
 
 | Course family | Project task | Applicable? | Mathematical justification | Evidence |
 | --- | --- | --- | --- | --- |
-| Linear regression | Forecast Round 2 strokes relative to the field | Yes | Continuous target and a linear baseline | Planned |
+| Linear regression | Forecast Round 2 strokes relative to the field | Yes | Fits a continuous target with an affine least-squares model | `notebooks/02-round-two-scoring.ipynb` uses the template's batch-gradient exemplar |
 | Logistic regression | Estimate probability of making the cut | Yes | Bernoulli target and a probability forecast | `notebooks/01-round-one-cut-forecast.ipynb` |
 | Nearest neighbors | Make-the-cut classification | Yes | Estimates probabilities from similar opening-round profiles | Planned |
 | Classification tree | Make-the-cut classification | Yes | Estimates cut probabilities within score ranges learned from training tournaments | `notebooks/01-round-one-cut-forecast.ipynb` |
-| Regression tree | Predict Round 2 scoring | Yes | Estimates continuous scores within groups of similar opening rounds | Planned |
+| Regression tree | Predict Round 2 scoring | Yes | Estimates mean Round 2 scores within learned Round 1 score bands | `notebooks/02-round-two-scoring.ipynb` |
 | Random forest and gradient boosting | Compare ensembles against single trees | Yes | Tests variance reduction and sequential residual fitting | Planned |
 | Neural network | Make-the-cut classification | Yes | Tests whether nonlinear combinations of opening-round features improve forecasts | Planned |
 | K-means and DBSCAN | Explore opening-round profiles | Yes | Tests centroid-based and density-based groupings | Planned |
@@ -40,11 +41,16 @@ Evaluate probabilities with Brier score and inspect balanced accuracy at a
 Inspect errors by Round 1 score. A single validation event limits evidence
 about variation across tournaments.
 
+For regression, predict Round 2 strokes minus the mean of completed Round 2
+scorecards in that event. Compute that mean only to define the outcome. Compare
+the models with the training median using mean absolute error in strokes and
+report root mean squared error to show the influence of larger misses.
+
 ## System interfaces
 
-The current experiment runs with
-`uv run --locked python scripts/evaluate_pga_cut.py` and writes the local
-modeling table and validation metrics. The planned product will show the
+Run `uv run --locked python scripts/evaluate_pga_cut.py` and
+`uv run --locked python scripts/evaluate_pga_round_two.py` to write the local
+modeling tables and validation metrics. The planned product will show the
 golfer's opening score and cut probability through the template's service
 once a model has been selected and packaged.
 
