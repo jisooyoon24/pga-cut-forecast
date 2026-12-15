@@ -5,8 +5,6 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 
 from dsm_project.algorithms.registry import create_student_algorithm
 from dsm_project.data.pga_season import ROUND_TWO_TARGET
@@ -25,15 +23,17 @@ class RoundTwoValidationResult:
 def evaluate_round_two_validation(dataset: pd.DataFrame) -> RoundTwoValidationResult:
     """Evaluate the training median, linear regression, and a shallow tree.
 
-    Parameters:
+    Parameters
+    ----------
     dataset : pandas.DataFrame
-    - Tournament table with Round 1 score to par, partition, and a nullable
-    - Round 2 score relative to the field.
+        Tournament table with Round 1 score to par, partition, and a nullable
+        Round 2 score relative to the field.
 
-    Returns:
+    Returns
+    -------
     RoundTwoValidationResult
-    - MAE and RMSE in strokes, predictions for labeled validation golfers,
-    and the training sample count and median.
+        MAE and RMSE in strokes, predictions for labeled validation golfers,
+        and the training sample count and median.
     """
 
     train = dataset.loc[dataset["partition"].eq("train")].dropna(
@@ -52,9 +52,9 @@ def evaluate_round_two_validation(dataset: pd.DataFrame) -> RoundTwoValidationRe
     observed = validation[ROUND_TWO_TARGET].to_numpy(dtype=float)
     median = float(np.median(train_targets))
 
-    linear = make_pipeline(
-        StandardScaler(), create_student_algorithm("batch_linear_regression")
-    ).fit(train_scores, train_targets)
+    linear = create_student_algorithm("svd_linear_regression").fit(
+        train_scores, train_targets
+    )
     tree = create_student_algorithm(
         "squared_error_regression_tree", max_depth=2, min_samples_leaf=20
     ).fit(train_scores, train_targets)
