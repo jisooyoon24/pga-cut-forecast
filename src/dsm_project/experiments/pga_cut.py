@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 from sklearn.metrics import balanced_accuracy_score, brier_score_loss
-from sklearn.pipeline import make_pipeline
+from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from dsm_project.algorithms.registry import create_student_algorithm
@@ -30,6 +30,7 @@ class CutValidationResult:
     classification_tree: GiniTreeClassifier
     random_forest: RandomForestClassifier | None = None
     gradient_boosting: LogisticGradientBoostingClassifier | None = None
+    neural_network: Pipeline | None = None
 
 
 def evaluate_cut_validation(
@@ -38,6 +39,7 @@ def evaluate_cut_validation(
     compare_neighbors: bool = False,
     compare_forest: bool = False,
     compare_boosting: bool = False,
+    compare_neural_network: bool = False,
 ) -> CutValidationResult:
     """Compare cut-probability forecasts on the existing tournament split.
 
@@ -54,12 +56,15 @@ def evaluate_cut_validation(
     compare_boosting : bool, default=False
         Evaluate gradient boosting alongside the two profile tree models
         using the same Round 1 features.
+    compare_neural_network : bool, default=False
+        Compare a neural network with logistic regression on the same three
+        Round 1 features, standardized on the training rows.
 
     Returns
     -------
     CutValidationResult
         Validation probabilities and metrics, training summaries, and fitted
-        tree models. Only labeled training rows are used for fitting.
+        models for diagnostics. Only labeled training rows are used for fitting.
     """
     train = dataset.loc[dataset["partition"].eq("train")].dropna(subset=["made_cut"])
     validation = dataset.loc[dataset["partition"].eq("validation")].dropna(
@@ -108,6 +113,27 @@ def evaluate_cut_validation(
                 min_samples_leaf=20,
             ).fit(train_profiles, train_y)
             forecasts["Gradient boosting"] = boosting.predict_proba(profiles)[:, 1]
+    neural_network = None
+    if compare_neural_network:
+        train_profiles = train[ROUND_ONE_PROFILE_COLUMNS]
+        profiles = validation[ROUND_ONE_PROFILE_COLUMNS]
+        profile_logistic = make_pipeline(
+            StandardScaler(), create_student_algorithm("batch_logistic_regression")
+        ).fit(train_profiles, train_y)
+        neural_network = make_pipeline(
+            StandardScaler(),
+            create_student_algorithm(
+                "single_hidden_layer_classifier",
+                hidden_units=8,
+                learning_rate=0.1,
+                epochs=2000,
+                random_state=438,
+            ),
+        ).fit(train_profiles, train_y)
+        forecasts["Profile logistic regression"] = profile_logistic.predict_proba(
+            profiles
+        )[:, 1]
+        forecasts["Neural network"] = neural_network.predict_proba(profiles)[:, 1]
 
     predictions = validation[
         ["tournament_id", "player_id", "round1_to_par", "made_cut"]
@@ -127,7 +153,14 @@ def evaluate_cut_validation(
         )
     metrics = pd.DataFrame.from_records(records)
     return CutValidationResult(
-        metrics, predictions, len(train), base_rate, tree, forest, boosting
+        metrics,
+        predictions,
+        len(train),
+        base_rate,
+        tree,
+        forest,
+        boosting,
+        neural_network,
     )
 
 

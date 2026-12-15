@@ -10,6 +10,7 @@ from dsm_project.algorithms.student.boosting import LogisticGradientBoostingClas
 from dsm_project.algorithms.student.forests import RandomForestClassifier
 from dsm_project.algorithms.student.logistic import BatchLogisticClassifier
 from dsm_project.algorithms.student.neighbors import UniformKNNClassifier
+from dsm_project.algorithms.student.neural import SingleHiddenLayerClassifier
 from dsm_project.algorithms.student.trees import (
     GiniTreeClassifier,
     SquaredErrorTreeRegressor,
@@ -26,6 +27,7 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "gini_classification_tree": GiniTreeClassifier,
     "logistic_gradient_boosting": LogisticGradientBoostingClassifier,
     "random_forest_classifier": RandomForestClassifier,
+    "single_hidden_layer_classifier": SingleHiddenLayerClassifier,
     "squared_error_regression_tree": SquaredErrorTreeRegressor,
     "uniform_knn_classifier": UniformKNNClassifier,
 }

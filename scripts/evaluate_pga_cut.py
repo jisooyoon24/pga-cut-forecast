@@ -19,6 +19,11 @@ def main() -> None:
     parser.add_argument(
         "--compare-boosting", action="store_true", help="Compare both ensembles."
     )
+    parser.add_argument(
+        "--compare-neural-network",
+        action="store_true",
+        help="Compare the neural network with profile logistic regression.",
+    )
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[1]
@@ -29,10 +34,13 @@ def main() -> None:
         compare_neighbors=args.compare_neighbors,
         compare_forest=args.compare_forest,
         compare_boosting=args.compare_boosting,
+        compare_neural_network=args.compare_neural_network,
     )
 
     dataset.to_csv(data / "pga_round1.csv", index=False)
-    if args.compare_boosting:
+    if args.compare_neural_network:
+        metrics_name = "pga_neural_network_validation_metrics.csv"
+    elif args.compare_boosting:
         metrics_name = "pga_boosting_validation_metrics.csv"
     elif args.compare_forest:
         metrics_name = "pga_forest_validation_metrics.csv"

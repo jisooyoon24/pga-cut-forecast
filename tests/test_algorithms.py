@@ -61,6 +61,7 @@ def test_student_registry_exposes_only_explicit_implementations() -> None:
         "gini_classification_tree",
         "logistic_gradient_boosting",
         "random_forest_classifier",
+        "single_hidden_layer_classifier",
         "squared_error_regression_tree",
         "uniform_knn_classifier",
     )
