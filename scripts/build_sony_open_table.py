@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 EVENT_ID = 401703490
-CUT_STROKES = 137  # Official 36-hole cut at the 2025 Sony Open.
+CUT_STROKES = 137  #this is the official 36-hole cut at the 2025 Sony Open
 HOLES_PER_ROUND = 18
 JOIN_KEYS = ["tournament_id", "player_id"]
 
@@ -11,23 +11,21 @@ JOIN_KEYS = ["tournament_id", "player_id"]
 def build_sony_open_table(data_directory: Path) -> pd.DataFrame:
     """Build one row per golfer with Round 1 features and a cut label.
 
-    Parameters
-    ----------
+    Parameters:
     data_directory : Path
-        Directory containing the 2025 hole scores and leaderboard exports.
+    - Directory containing the 2025 hole scores and leaderboard exports.
 
-    Returns
-    -------
+    Returns:
     pandas.DataFrame
-        Round 1 features, golfer identifiers, and a nullable ``made_cut`` label.
-        Golfers without a completed second round have a missing label.
+    - Round 1 features, golfer identifiers, and a nullable ``made_cut`` label. 
+    Golfers without a completed second round have a missing label.
 
-    Raises
-    ------
+    Raises:
     ValueError
-        If the event is missing, a Round 1 scorecard is incomplete, or source
-        records cannot be joined one-to-one at the golfer level.
+    - If the event is missing, a Round 1 scorecard is incomplete, or source
+    records cannot be joined one-to-one at the golfer level.
     """
+
     holes = pd.read_csv(
         data_directory / "holes_2025.csv",
         usecols=JOIN_KEYS + ["round", "hole", "par", "score"],
@@ -47,7 +45,7 @@ def build_sony_open_table(data_directory: Path) -> pd.DataFrame:
     if not holes["hole"].between(1, HOLES_PER_ROUND).all():
         raise ValueError("The Sony Open scorecards contain invalid hole numbers.")
 
-    # Turn Round 1 hole scores into model features.
+    #round 1 hole scores to model features
     round1 = holes.loc[holes["round"].eq(1)].copy()
 
     if round1[["score", "par"]].isna().any().any():
@@ -73,7 +71,7 @@ def build_sony_open_table(data_directory: Path) -> pd.DataFrame:
     if not table["_merge"].eq("both").all():
         raise ValueError("Round 1 scorecards and leaderboard golfers do not match.")
 
-    # Use Round 2 only to determine the cut outcome.
+    #round 2 only used to determine the cut outcome
     round2 = (
         holes.loc[holes["round"].eq(2)]
         .groupby(JOIN_KEYS, as_index=False)
@@ -96,7 +94,7 @@ def build_sony_open_table(data_directory: Path) -> pd.DataFrame:
 
 
 def main() -> None:
-    """Write the modeling table to the local data directory."""
+    """writes modeling table to local data directory."""
     data_directory = Path(__file__).resolve().parents[1] / "data" / "local"
     table = build_sony_open_table(data_directory)
     output_path = data_directory / "sony_open_round1.csv"
