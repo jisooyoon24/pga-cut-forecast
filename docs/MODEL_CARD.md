@@ -66,3 +66,17 @@ unchanged cut forecast on another season before using it to drive decisions.
 Deployment status is research only. The fitted KNN stores training profiles and
 labels, so any distribution of a fitted artifact requires a source-permission
 review. Keep golfer-level data and any locally fitted artifacts private.
+
+## Local artifact
+
+With the two verified 2025 exports in `data/local/`, run
+`uv run --locked python scripts/package_pga_cut.py` to build
+`artifacts/pga-cut-v1/`. The bundle contains the student KNN estimator and
+fitted scaler in `model.joblib`. Its `metadata.json` records the feature order,
+positive label, decision threshold, source revision, software versions,
+data checksums, frozen configuration, and aggregate evaluation evidence.
+
+The command uses the same development-only refit as the final evaluation.
+It verifies that loading the saved model gives the same probability for a
+synthetic Round 1 scorecard before writing the versioned directory. The bundle
+stays in the project's Git-ignored artifact directory.

@@ -5,6 +5,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator
 from sklearn.metrics import (
     balanced_accuracy_score,
     brier_score_loss,
@@ -18,6 +19,17 @@ from dsm_project.algorithms.registry import create_student_algorithm
 from dsm_project.data.pga_season import ROUND_TWO_TARGET
 from dsm_project.experiments.pga_cut import evaluate_cut_validation
 from dsm_project.experiments.pga_round_two import evaluate_round_two_validation
+
+
+@dataclass(frozen=True)
+class FinalCutForecast:
+    """Refitted cut model, feature order, and development-event baseline."""
+
+    model: BaseEstimator
+    features: tuple[str, ...]
+    threshold: float
+    make_cut_rate: float
+    train_rows: int
 
 
 @dataclass(frozen=True)
@@ -57,33 +69,42 @@ def fit_final_forecasts(
     development: pd.DataFrame, selection: dict[str, Any], leaderboard: pd.DataFrame
 ) -> FinalForecasts:
     """Verify the frozen validation winners and refit them on development rows."""
-    _require_partitions(development, {"train", "validation"})
-    for task in ("cut", "round_two"):
-        best = leaderboard.loc[leaderboard["task"].eq(task), "model"].iloc[0]
-        if best != selection[task]["validation_model"]:
-            raise ValueError(
-                f"The frozen {task} model differs from the validation winner."
-            )
-
-    cut = development.dropna(subset=["made_cut"])
+    cut = fit_final_cut(development, selection["cut"], leaderboard)
+    round_two_config = selection["round_two"]
+    _verify_winner("round_two", round_two_config, leaderboard)
     round_two = development.dropna(subset=[ROUND_TWO_TARGET])
-    cut_config, round_two_config = selection["cut"], selection["round_two"]
-    cut_features = tuple(cut_config["features"])
     round_two_features = tuple(round_two_config["features"])
-    cut_labels = cut["made_cut"].to_numpy(dtype=int)
     round_two_targets = round_two[ROUND_TWO_TARGET].to_numpy(dtype=float)
-    cut_model = _estimator(cut_config).fit(cut[list(cut_features)], cut_labels)
     round_two_model = _estimator(round_two_config).fit(
         round_two[list(round_two_features)], round_two_targets
     )
     return FinalForecasts(
-        cut_model=cut_model,
+        cut_model=cut.model,
         round_two_model=round_two_model,
-        cut_features=cut_features,
+        cut_features=cut.features,
         round_two_features=round_two_features,
-        cut_threshold=float(cut_config["decision_threshold"]),
-        make_cut_rate=float(cut_labels.mean()),
+        cut_threshold=cut.threshold,
+        make_cut_rate=cut.make_cut_rate,
         round_two_median=float(np.median(round_two_targets)),
+    )
+
+
+def fit_final_cut(
+    development: pd.DataFrame, choice: dict[str, Any], leaderboard: pd.DataFrame
+) -> FinalCutForecast:
+    """Refit the frozen cut winner using the training and validation events."""
+    _require_partitions(development, {"train", "validation"})
+    _verify_winner("cut", choice, leaderboard)
+    cut = development.dropna(subset=["made_cut"])
+    features = tuple(choice["features"])
+    labels = cut["made_cut"].to_numpy(dtype=int)
+    model = _estimator(choice).fit(cut[list(features)], labels)
+    return FinalCutForecast(
+        model=model,
+        features=features,
+        threshold=float(choice["decision_threshold"]),
+        make_cut_rate=float(labels.mean()),
+        train_rows=len(cut),
     )
 
 
@@ -146,6 +167,14 @@ def _require_partitions(dataset: pd.DataFrame, expected: set[str]) -> None:
         raise ValueError(f"Expected tournament partitions {sorted(expected)}.")
 
 
+def _verify_winner(
+    task: str, choice: dict[str, Any], leaderboard: pd.DataFrame
+) -> None:
+    winners = leaderboard.loc[leaderboard["task"].eq(task), "model"]
+    if winners.empty or winners.iloc[0] != choice["validation_model"]:
+        raise ValueError(f"The frozen {task} model differs from the validation winner.")
+
+
 def _ranked_rows(
     metrics: pd.DataFrame, task: str, primary: str, secondary: str
 ) -> pd.DataFrame:
@@ -156,7 +185,7 @@ def _ranked_rows(
     )
 
 
-def _estimator(choice: dict[str, Any]) -> Any:
+def _estimator(choice: dict[str, Any]) -> BaseEstimator:
     estimator = create_student_algorithm(
         choice["algorithm"], **choice.get("parameters", {})
     )
