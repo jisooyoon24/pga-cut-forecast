@@ -1,8 +1,16 @@
 services:
   api:
     build: .
+    image: dsm-pga:local
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - type: bind
+        source: ${PGA_ARTIFACT_PATH:-./artifacts/pga-cut-v1}
+        target: /app/artifacts/pga-cut-v1
+        read_only: true
+        bind:
+          create_host_path: false
     read_only: true
     tmpfs:
       - /tmp

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PGA Cut Forecast</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        color: #182c24;
+        background: #f8f6ee;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      main { max-width: 64rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3.5rem); }
+      header { max-width: 37rem; margin: 1.5rem 0 2rem; }
+      h1, h2, p { margin: 0; }
+      h1 {
+        margin-bottom: .5rem;
+        font: normal clamp(2.45rem, 6vw, 4rem)/1.05 Georgia, serif;
+      }
+      header p { color: #46594e; line-height: 1.5; }
+      .workspace { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
+      form, .forecast { border-radius: 1rem; padding: clamp(1.25rem, 4vw, 2rem); }
+      form { background: #fffefa; border: 1px solid #d7ddd4; }
+      fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+      legend, h2 { font-size: 1.1rem; font-weight: 650; }
+      legend { padding: 0 0 1.25rem; }
+      .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      .full { grid-column: 1 / -1; }
+      label { display: block; line-height: 1.4; font-weight: 600; }
+      input {
+        display: block;
+        width: 100%;
+        margin-top: .35rem;
+        padding: .65rem .75rem;
+        color: inherit;
+        background: #fff;
+        border: 1px solid #87998e;
+        border-radius: .4rem;
+        font: inherit;
+      }
+      .hint { margin-top: .35rem; color: #46594e; font-size: .88rem; }
+      button {
+        margin-top: 1.35rem;
+        padding: .75rem 1.1rem;
+        color: #fff;
+        background: #185943;
+        border: 0;
+        border-radius: .4rem;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 650;
+      }
+      button:disabled { opacity: .65; cursor: wait; }
+      input:focus-visible, button:focus-visible {
+        outline: 3px solid #216958;
+        outline-offset: 3px;
+      }
+      .forecast { min-width: 0; background: #173e31; color: #fffefa; }
+      #probability { display: block; margin: .6rem 0; font: 3.7rem/1.15 Georgia, serif; }
+      #status { color: #e0f0e7; line-height: 1.5; }
+      #model-version { margin-top: .85rem; color: #cbe0d5; font-size: .88rem; }
+      @media (max-width: 620px) {
+        header { margin-top: .5rem; }
+        .workspace { grid-template-columns: minmax(0, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>PGA Cut Forecast</h1>
+        <p>Estimate a golfer’s chance of making the 36-hole cut after Round 1.</p>
+      </header>
+      <div class="workspace">
+        <form id="scorecard">
+          <fieldset id="fields">
+            <legend>Round 1 scorecard</legend>
+            <div class="fields">
+              <div class="full">
+                <label for="round1-to-par">Score relative to par</label>
+                <input id="round1-to-par" name="round1_to_par" type="number"
+                       step="1" min="-72" max="72" aria-describedby="score-hint" required>
+                <p class="hint" id="score-hint">Use a negative number for a round under par.</p>
+              </div>
+              <div>
+                <label for="birdies">Birdies</label>
+                <input id="birdies" name="birdies" type="number"
+                       step="1" min="0" max="18" required>
+              </div>
+              <div>
+                <label for="bogeys">Bogeys or worse</label>
+                <input id="bogeys" name="bogeys_or_worse" type="number"
+                       step="1" min="0" max="18" required>
+              </div>
+            </div>
+            <button type="submit">Estimate cut probability</button>
+          </fieldset>
+        </form>
+        <section class="forecast" aria-labelledby="forecast-title">
+          <h2 id="forecast-title">Chance of making the cut</h2>
+          <div id="probability" aria-hidden="true">—</div>
+          <p id="status" role="status">Enter the golfer’s completed opening-round scorecard.</p>
+          <p id="model-version" hidden></p>
+        </section>
+      </div>
+    </main>
+    <script>
+      const form = document.querySelector("#scorecard");
+      const fields = document.querySelector("#fields");
+      const probability = document.querySelector("#probability");
+      const status = document.querySelector("#status");
+      const version = document.querySelector("#model-version");
+      const percent = new Intl.NumberFormat("en", {
+        style: "percent",
+        maximumFractionDigits: 1,
+      });
+
+      function clearForecast(message) {
+        probability.textContent = "—";
+        status.textContent = message;
+        version.hidden = true;
+      }
+
+      form.addEventListener("input", () => {
+        clearForecast("Submit the scorecard to update the estimate.");
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const scorecard = Object.fromEntries(
+          Array.from(new FormData(form), ([name, value]) => [name, Number(value)]),
+        );
+        fields.disabled = true;
+        clearForecast("Estimating the cut probability…");
+        try {
+          const response = await fetch("/predict", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(scorecard),
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            const error = result.detail?.[0]?.msg;
+            clearForecast(error?.replace(/^Value error, /, "") ?? "Check the scorecard and try again.");
+            return;
+          }
+          const estimate = percent.format(result.make_cut_probability);
+          probability.textContent = estimate;
+          status.textContent = `Estimated chance of making the cut is ${estimate}.`;
+          version.textContent = `Model ${result.model_version}`;
+          version.hidden = false;
+        } catch {
+          clearForecast("The forecast is unavailable. Try again.");
+        } finally {
+          fields.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

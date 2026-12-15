@@ -98,8 +98,12 @@ John Deere leaderboard. Its separate `--final-test` mode records the reserved
 event scores and stops if a final report already exists. The
 [final results notebook](../notebooks/08-final-pga-evaluation.ipynb) uses the
 saved aggregate reports and runs without the season CSVs.
-The planned product will show the golfer's opening score and cut probability
-through the template's service once the selected model has been packaged.
+The PGA service loads `artifacts/pga-cut-v1` and shows a cut probability for
+one completed 18-hole opening-round scorecard. The form and `POST /predict`
+accept integer score-to-par from −72 to +72 and individual hole counts from
+0 to 18. Birdies and bogeys or worse must total at most 18. The API returns
+the probability for `made_cut=1` with a request ID and model version. Invalid
+scorecards return HTTP 422 and the form shows the explanation.
 
 ## Responsible-use boundary
 

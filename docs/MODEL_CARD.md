@@ -63,7 +63,7 @@ calibration checks. Weather shifts and unusual course conditions can change
 the relationship between opening scores and later results. Evaluate the
 unchanged cut forecast on another season before using it to drive decisions.
 
-Deployment status is research only. The fitted KNN stores training profiles and
+The model is available in the local analyst prototype. It stores training profiles and
 labels, so any distribution of a fitted artifact requires a source-permission
 review. Keep golfer-level data and any locally fitted artifacts private.
 
