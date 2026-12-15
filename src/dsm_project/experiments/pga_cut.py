@@ -9,32 +9,33 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from dsm_project.algorithms.registry import create_student_algorithm
+from dsm_project.algorithms.student.trees import GiniTreeClassifier
 
 FEATURE_COLUMNS = ["round1_to_par"]
 
 
 @dataclass(frozen=True)
 class CutValidationResult:
-    """Validation scores and golfer-level predictions for the two forecasts"""
+    """Validation results and the tree fitted on the training tournaments."""
 
     metrics: pd.DataFrame
     predictions: pd.DataFrame
     train_rows: int
     training_make_cut_rate: float
+    classification_tree: GiniTreeClassifier
 
 
 def evaluate_cut_validation(dataset: pd.DataFrame) -> CutValidationResult:
-    """Compares the training-rate baseline and logistic classifier on validation
+    """Compare the training-rate baseline, logistic regression, and a Gini tree.
 
     Parameters:
     dataset : pandas.DataFrame
-    - Round 1 table with event-level partitions and a nullable cut label
+    - Round 1 table with event-level partitions and a nullable cut label.
 
     Returns:
     CutValidationResult
-    - Brier score, balanced accuracy at 0.5, and probabilities for each 
-    labeled validation golfer 
-    - scaler and model fit on training rows
+    - Validation probabilities and metrics, training summaries, and the
+    fitted tree. Only the labeled training rows are used for fitting.
     """
     train = dataset.loc[dataset["partition"].eq("train")].dropna(subset=["made_cut"])
     validation = dataset.loc[dataset["partition"].eq("validation")].dropna(
@@ -49,12 +50,17 @@ def evaluate_cut_validation(dataset: pd.DataFrame) -> CutValidationResult:
     model = make_pipeline(
         StandardScaler(), create_student_algorithm("batch_logistic_regression")
     )
-    model.fit(train[FEATURE_COLUMNS], train_y)
+    #logistic model scales training scores, tree splits in stroke units
+    train_scores = train[FEATURE_COLUMNS]
+    validation_scores = validation[FEATURE_COLUMNS]
+    model.fit(train_scores, train_y)
+    tree = create_student_algorithm(
+        "gini_classification_tree", max_depth=2, min_samples_leaf=20
+    ).fit(train_scores, train_y)
     forecasts = {
         "Training make-cut rate": np.full(len(validation), base_rate),
-        "Student logistic regression": model.predict_proba(validation[FEATURE_COLUMNS])[
-            :, 1
-        ],
+        "Student logistic regression": model.predict_proba(validation_scores)[:, 1],
+        "Student classification tree": tree.predict_proba(validation_scores)[:, 1],
     }
 
     predictions = validation[
@@ -74,5 +80,5 @@ def evaluate_cut_validation(dataset: pd.DataFrame) -> CutValidationResult:
             }
         )
     return CutValidationResult(
-        pd.DataFrame.from_records(records), predictions, len(train), base_rate
+        pd.DataFrame.from_records(records), predictions, len(train), base_rate, tree
     )

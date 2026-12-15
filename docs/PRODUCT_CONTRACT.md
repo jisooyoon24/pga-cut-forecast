@@ -23,7 +23,8 @@ official 36-hole cut supplies the classification target.
 | Linear regression | Forecast Round 2 strokes relative to the field | Yes | Continuous target and a linear baseline | Planned |
 | Logistic regression | Estimate probability of making the cut | Yes | Bernoulli target and a probability forecast | `notebooks/01-round-one-cut-forecast.ipynb` |
 | Nearest neighbors | Make-the-cut classification | Yes | Estimates probabilities from similar opening-round profiles | Planned |
-| Decision trees | Predict Round 2 scoring and make-the-cut outcomes | Yes | Tests whether nonlinear splits improve either target | Planned |
+| Classification tree | Make-the-cut classification | Yes | Estimates cut probabilities within score ranges learned from training tournaments | `notebooks/01-round-one-cut-forecast.ipynb` |
+| Regression tree | Predict Round 2 scoring | Yes | Estimates continuous scores within groups of similar opening rounds | Planned |
 | Random forest and gradient boosting | Compare ensembles against single trees | Yes | Tests variance reduction and sequential residual fitting | Planned |
 | Neural network | Make-the-cut classification | Yes | Tests whether nonlinear combinations of opening-round features improve forecasts | Planned |
 | K-means and DBSCAN | Explore opening-round profiles | Yes | Tests centroid-based and density-based groupings | Planned |
