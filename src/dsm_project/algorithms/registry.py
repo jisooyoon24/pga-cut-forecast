@@ -7,6 +7,7 @@ from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
 from dsm_project.algorithms.student.logistic import BatchLogisticClassifier
+from dsm_project.algorithms.student.trees import GiniTreeClassifier
 
 EstimatorFactory = Callable[..., Any]
 
@@ -16,6 +17,7 @@ EstimatorFactory = Callable[..., Any]
 STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
     "batch_logistic_regression": BatchLogisticClassifier,
+    "gini_classification_tree": GiniTreeClassifier,
 }
 
 

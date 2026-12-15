@@ -81,5 +81,8 @@ def test_cut_validation_discards_missing_labels_and_ignores_test_outcomes() -> N
     assert result.training_make_cut_rate == 0.5
     assert result.predictions["player_id"].tolist() == [1, 2]
     assert result.metrics.loc[0, "brier_score"] == 0.25
+
+    # fixture is too small to split, so tree predicts the training rate
+    np.testing.assert_allclose(result.predictions["Student classification tree"], 0.5)
     pd.testing.assert_frame_equal(changed.metrics, result.metrics)
     pd.testing.assert_frame_equal(changed.predictions, result.predictions)
