@@ -50,27 +50,34 @@ def build_pga_cut_dataset(
 
 
 def build_pga_round_two_dataset(
-    data_directory: Path, events_path: Path
+    data_directory: Path,
+    events_path: Path,
+    *,
+    partitions: tuple[str, ...] = ("train", "validation"),
 ) -> pd.DataFrame:
-    """Build the Round 2 regression table for the training and validation events.
+    """Build the Round 2 regression table for the requested event partitions.
 
-    Parameters:
+    Parameters
+    ----------
     data_directory : Path
-    - Directory with the season scorecard and leaderboard exports.
+        Directory with the season scorecard and leaderboard exports.
     events_path : Path
-    - Manifest that defines whole-tournament chronological partitions.
+        Manifest that defines whole-tournament chronological partitions.
+    partitions : tuple of str, default=("train", "validation")
+        Event partitions to build. Select only ``("test",)`` for final scoring.
 
-    Returns:
+    Returns
+    -------
     pandas.DataFrame
-    - One row per Round 1 golfer. The regression target is the golfer's
-    Round 2 strokes minus the same tournament's mean for completed Round
-    2 scorecards. Incomplete rounds have a missing target.
+        One row per Round 1 golfer. The regression target is the golfer's
+        Round 2 strokes minus the same tournament's mean for completed Round
+        2 scorecards. Incomplete rounds have a missing target.
     """
+    if not partitions or not set(partitions).issubset(PARTITIONS):
+        raise ValueError("Select at least one named tournament partition.")
     events = _load_ordered_events(events_path)
-    development_events = events.loc[events["partition"].isin(["train", "validation"])]
-    table = _build_event_tables(
-        data_directory, development_events, include_round2_strokes=True
-    )
+    selected = events.loc[events["partition"].isin(partitions)]
+    table = _build_event_tables(data_directory, selected, include_round2_strokes=True)
     field_mean = table.groupby("tournament_id")["round2_strokes"].transform("mean")
     return table.assign(**{ROUND_TWO_TARGET: table["round2_strokes"] - field_mean})
 

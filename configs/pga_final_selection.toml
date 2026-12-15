@@ -1,0 +1,16 @@
+# Select on John Deere. Refit on the training and validation events before scoring.
+[cut]
+validation_model = "KNN Round 1 profile (k=15)"
+algorithm = "uniform_knn_classifier"
+features = ["round1_to_par", "birdies", "bogeys_or_worse"]
+standardize = true
+decision_threshold = 0.5
+
+[cut.parameters]
+n_neighbors = 15
+
+[round_two]
+validation_model = "Linear regression"
+algorithm = "svd_linear_regression"
+features = ["round1_to_par"]
+standardize = false

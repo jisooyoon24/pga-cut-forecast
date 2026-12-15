@@ -1,0 +1,13 @@
+task,event,model,rows,primary_metric,primary_score,secondary_metric,secondary_score
+cut,Wyndham Championship,Profile KNN,149,brier_score,0.18127279289998524,balanced_accuracy,0.7044144144144144
+cut,Wyndham Championship,Development make-cut rate,149,brier_score,0.2500347762849011,balanced_accuracy,0.5
+cut,Procore Championship,Profile KNN,144,brier_score,0.18448217432348804,balanced_accuracy,0.7152777777777778
+cut,Procore Championship,Development make-cut rate,144,brier_score,0.2500117604776448,balanced_accuracy,0.5
+cut,Combined,Profile KNN,293,brier_score,0.18285009981119482,balanced_accuracy,0.7100689590904855
+cut,Combined,Development make-cut rate,293,brier_score,0.2500234647618809,balanced_accuracy,0.5
+round_two,Wyndham Championship,SVD linear regression,149,mae_strokes,2.412976849878775,rmse_strokes,2.987748948028038
+round_two,Wyndham Championship,Development median,149,mae_strokes,2.423606731928992,rmse_strokes,3.019668467773284
+round_two,Procore Championship,SVD linear regression,144,mae_strokes,2.5101140345347943,rmse_strokes,3.1721341305573527
+round_two,Procore Championship,Development median,144,mae_strokes,2.516782407407407,rmse_strokes,3.1975000482630134
+round_two,Combined,SVD linear regression,293,mae_strokes,2.4607166266380474,rmse_strokes,3.0797480917182147
+round_two,Combined,Development median,293,mae_strokes,2.4693995553723087,rmse_strokes,3.108338556831728
