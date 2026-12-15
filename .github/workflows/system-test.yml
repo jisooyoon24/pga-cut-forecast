@@ -6,7 +6,9 @@ on:
       - "src/**"
       - "configs/**"
       - "Dockerfile"
+      - ".dockerignore"
       - "compose.yaml"
+      - "scripts/pga_product_smoke.py"
       - "uv.lock"
       - "pyproject.toml"
       - ".github/workflows/system-test.yml"
@@ -19,6 +21,8 @@ jobs:
   container-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      PGA_ARTIFACT_PATH: ./artifacts/container-smoke
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,10 +30,18 @@ jobs:
           persist-credentials: false
 
       - name: Build service image
-        run: docker build --tag dsm-project:test .
+        run: docker compose build
+
+      - name: Build synthetic PGA bundle
+        run: |
+          mkdir -p "$PGA_ARTIFACT_PATH"
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$PWD/$PGA_ARTIFACT_PATH,target=/bundle" \
+            --mount "type=bind,source=$PWD/scripts/pga_product_smoke.py,target=/tmp/smoke.py,readonly" \
+            --entrypoint /app/.venv/bin/python dsm-pga:local /tmp/smoke.py build /bundle
 
       - name: Start service
-        run: docker run --detach --name dsm-project --publish 8000:8000 dsm-project:test
+        run: docker compose up --detach --no-build
 
       - name: Wait for health contract
         run: |
@@ -39,13 +51,18 @@ jobs:
             fi
             sleep 2
           done
-          docker logs dsm-project
+          docker compose logs api
           exit 1
+
+      - name: Check PGA page, probability, and invalid scorecard
+        run: |
+          python3 scripts/pga_product_smoke.py check http://127.0.0.1:8000 \
+            --model-version pga-cut-smoke --expected 0.6666666667
 
       - name: Preserve service logs
         if: always()
-        run: docker logs dsm-project || true
+        run: docker compose logs api || true
 
       - name: Stop service
         if: always()
-        run: docker rm --force dsm-project || true
+        run: docker compose down || true

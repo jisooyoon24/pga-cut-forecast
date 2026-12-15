@@ -265,34 +265,40 @@ pass. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full contract.
 
 ## 8. Exercise the production path
 
-The reference commands make the software behavior visible:
+Build the local PGA cut artifact from the season CSVs documented in the
+[dataset card](docs/DATASET_CARD.md), then start the forecast service.
+Reuse the artifact if it is already present.
 
 ```bash
-# Train and save a versioned example artifact.
-uv run dsm-project train-example
-
-# Start the API with that artifact.
-uv run dsm-project serve
+uv run --locked python scripts/package_pga_cut.py
+uv run --locked dsm-project serve --artifact artifacts/pga-cut-v1
 ```
 
-Open <http://127.0.0.1:8000> while the server is running. Useful interfaces are:
+Open <http://127.0.0.1:8000> and enter a completed Round 1 scorecard. The
+form shows the estimated chance of making the 36-hole cut and the model
+version. From another terminal, check that the browser page and both API
+paths respond as expected.
 
-- `GET /health`: service and loaded-model identity;
-- `GET /model`: artifact metadata;
-- `POST /predict`: validated inference requests; and
-- `GET /docs`: generated interactive API documentation.
+```bash
+uv run --locked python scripts/pga_product_smoke.py check http://127.0.0.1:8000
+```
 
-Stop the server with `Ctrl+C`. The final project must replace or extend this
-reference behavior so it serves the declared user and a reviewed student model.
+- `GET /health` reports the loaded model name and version.
+- `GET /model` exposes model provenance and aggregate evaluation metrics.
+- `POST /predict` accepts integer `round1_to_par`, `birdies`, and `bogeys_or_worse`
+  and returns `make_cut_probability` on a 0–1 scale.
+- `GET /docs` exposes the API schema and a request form.
 
-When Docker is available:
+Stop the local server before using the same port for Docker. Compose mounts the
+private bundle read-only and binds the app to your local machine. The image
+contains the package and browser form.
 
 ```bash
 docker compose up --build
 ```
 
-This creates the same service in an isolated container. The GitHub container
-workflow verifies that a clean image starts and satisfies the health contract.
+The GitHub container workflow builds a synthetic PGA bundle and exercises the
+same Compose setup and HTTP checks.
 
 ## 9. Promote evidence, not merely a high score
 

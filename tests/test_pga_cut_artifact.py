@@ -7,11 +7,13 @@ from shutil import copyfile
 import numpy as np
 import pandas as pd
 import pytest
+from fastapi.testclient import TestClient
 
 from dsm_project.artifacts import load_bundle
 from dsm_project.artifacts import pga_cut as packaging
 from dsm_project.data.round_one import ROUND_ONE_PROFILE_COLUMNS
 from dsm_project.experiments.pga_final import fit_final_cut
+from dsm_project.service import create_app
 
 REPO = Path(__file__).parents[1]
 FEATURES = ROUND_ONE_PROFILE_COLUMNS
@@ -99,3 +101,37 @@ def test_pga_bundle_rejects_changes_to_frozen_inputs(packaging_inputs, changed):
             root, source_revision="test-revision", source_tree_modified=False
         )
     assert not (root / "artifacts" / "pga-cut-v1").exists()
+
+
+def test_pga_service_uses_the_bundle_positive_class(packaging_inputs):
+    root, _ = packaging_inputs
+    path = packaging.package_pga_cut(
+        root, source_revision="test-revision", source_tree_modified=False
+    )
+    bundle = load_bundle(path)
+    scorecard = {"birdies": 4, "bogeys_or_worse": 1, "round1_to_par": -3}
+    frame = pd.DataFrame([scorecard], columns=bundle.metadata["feature_names"])
+    positive_index = bundle.estimator.classes_.tolist().index(1)
+    expected = bundle.estimator.predict_proba(frame)[0, positive_index]
+
+    with TestClient(create_app(path)) as client:
+        assert client.get("/health").json()["model_version"] == "pga-cut-v1"
+        assert client.get("/model").json()["feature_names"] == FEATURES
+        assert 'id="scorecard"' in client.get("/").text
+        response = client.post("/predict", json=scorecard)
+        assert response.status_code == 200
+        prediction = response.json()
+        assert prediction["request_id"]
+        assert prediction["model_version"] == "pga-cut-v1"
+        assert prediction["make_cut_probability"] == pytest.approx(expected)
+
+        invalid_scorecards = (
+            {**scorecard, "birdies": 18},
+            {**scorecard, "bogeys_or_worse": -1},
+            {**scorecard, "round1_to_par": -3.5},
+            {**scorecard, "birdies": "4"},
+            {**scorecard, "player_name": "Example"},
+            {"round1_to_par": -3, "birdies": 4},
+        )
+        for invalid in invalid_scorecards:
+            assert client.post("/predict", json=invalid).status_code == 422

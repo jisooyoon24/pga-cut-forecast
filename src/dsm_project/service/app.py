@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from dsm_project.artifacts import load_bundle
+from dsm_project.service.pga_cut import PGA_CUT_TASK, cut_prediction_router
 
 LOGGER = logging.getLogger("dsm_project.service")
 
@@ -38,22 +39,32 @@ def create_app(artifact_directory: str | Path) -> FastAPI:
 
     bundle = load_bundle(artifact_directory)
     feature_names = tuple(bundle.metadata["feature_names"])
-    app = FastAPI(title="DSM Final Project API", version="0.1.0")
+    is_pga_cut = bundle.metadata["task_name"] == PGA_CUT_TASK
+    title = "PGA Cut Forecast API" if is_pga_cut else "DSM Final Project API"
+    page_name = "pga_cut.html" if is_pga_cut else "index.html"
+    app = FastAPI(title=title, version="0.1.0")
 
     @app.get("/", response_class=HTMLResponse)
     def analytical_client() -> str:
-        """Return the bounded demonstration client shipped with the package."""
+        """Return the browser client for the loaded artifact."""
 
-        page = Path(__file__).parent / "static" / "index.html"
-        return page.read_text()
+        page = Path(__file__).parent / "static" / page_name
+        return page.read_text(encoding="utf-8")
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "model": str(bundle.metadata["model_name"])}
+        state = {"status": "ok", "model": str(bundle.metadata["model_name"])}
+        if is_pga_cut:
+            state["model_version"] = bundle.metadata["model_version"]
+        return state
 
     @app.get("/model")
     def model_metadata() -> dict[str, Any]:
         return dict(bundle.metadata)
+
+    if is_pga_cut:
+        app.include_router(cut_prediction_router(bundle))
+        return app
 
     @app.post("/predict", response_model=PredictionResponse)
     def predict(request: PredictionRequest) -> PredictionResponse:
