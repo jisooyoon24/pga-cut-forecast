@@ -13,9 +13,9 @@ from dsm_project.algorithms.registry import create_student_algorithm
 from dsm_project.algorithms.student.boosting import LogisticGradientBoostingClassifier
 from dsm_project.algorithms.student.forests import RandomForestClassifier
 from dsm_project.algorithms.student.trees import GiniTreeClassifier
+from dsm_project.data.round_one import ROUND_ONE_PROFILE_COLUMNS
 
 FEATURE_COLUMNS = ["round1_to_par"]
-ROUND_ONE_PROFILE_COLUMNS = ["round1_to_par", "birdies", "bogeys_or_worse"]
 KNN_NEIGHBOR_COUNTS = (15, 45, 90)
 
 

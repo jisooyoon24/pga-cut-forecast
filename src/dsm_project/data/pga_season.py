@@ -18,25 +18,34 @@ EVENT_COLUMNS = [
 ]
 
 
-def build_pga_cut_dataset(data_directory: Path, events_path: Path) -> pd.DataFrame:
+def build_pga_cut_dataset(
+    data_directory: Path, events_path: Path, *, include_test: bool = True
+) -> pd.DataFrame:
     """Build the configured Round 1 dataset and verify each official cut count.
 
-    Parameters:
+    Parameters
+    ----------
     data_directory : Path
-    - Directory containing the season scorecard and leaderboard exports.
+        Directory containing the season scorecard and leaderboard exports.
     events_path : Path
-    - CSV of tournament IDs, dates, official cut lines, and split assignments.
+        CSV of tournament IDs, dates, official cut lines, and split assignments.
+    include_test : bool, default=True
+        Build final-test event rows as well as the training and validation rows.
 
-    Returns:
+    Returns
+    -------
     pandas.DataFrame
-    - One row per golfer per tournament, with its date and split assignment.
+        One row per golfer per tournament, with its date and split assignment.
 
-    Raises:
+    Raises
+    ------
     ValueError
-    - If event IDs repeat, partitions overlap in time, or the cut counts 
-    disagree with the event manifest.
+        If event IDs repeat, partitions overlap in time, or the cut counts
+        disagree with the event manifest.
     """
     events = _load_ordered_events(events_path)
+    if not include_test:
+        events = events.loc[events["partition"].ne("test")]
     return _build_event_tables(data_directory, events)
 
 

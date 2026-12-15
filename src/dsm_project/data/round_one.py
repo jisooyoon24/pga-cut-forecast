@@ -6,6 +6,7 @@ import pandas as pd
 
 HOLES_PER_ROUND = 18
 JOIN_KEYS = ["tournament_id", "player_id"]
+ROUND_ONE_PROFILE_COLUMNS = ["round1_to_par", "birdies", "bogeys_or_worse"]
 
 
 def build_round_one_table(
