@@ -32,7 +32,8 @@ def evaluate_cut_validation(dataset: pd.DataFrame) -> CutValidationResult:
 
     Returns:
     CutValidationResult
-    - Brier score, balanced accuracy at 0.5, and probabilities for each labeled validation golfer 
+    - Brier score, balanced accuracy at 0.5, and probabilities for each 
+    labeled validation golfer 
     - scaler and model fit on training rows
     """
     train = dataset.loc[dataset["partition"].eq("train")].dropna(subset=["made_cut"])

@@ -32,7 +32,8 @@ def build_pga_cut_dataset(data_directory: Path, events_path: Path) -> pd.DataFra
 
     Raises:
     ValueError
-    - If event IDs repeat, partitions overlap in time, or the cut counts disagree with the event manifest.
+    - If event IDs repeat, partitions overlap in time, or the cut counts 
+    disagree with the event manifest.
     """
     events = pd.read_csv(events_path, usecols=EVENT_COLUMNS)
     if events.isna().any().any() or events["tournament_id"].duplicated().any():
