@@ -74,6 +74,11 @@ golfers with Round 1 profiles. Fit K-means and DBSCAN in the resulting training
 coordinates. Use John Deere to check reconstruction and nearest-center
 assignment. Training cut outcomes enter only the final descriptive summaries.
 
+For final evaluation, rank supervised candidates on John Deere, record the
+choices and metrics, and refit on training plus validation. Score only the
+fixed forecasts and baselines at Wyndham and Procore. The
+[model card](MODEL_CARD.md) records the resulting prototype decision.
+
 ## System interfaces
 
 Run `uv run --locked python scripts/evaluate_pga_cut.py` and
@@ -88,9 +93,13 @@ Use `--compare-neural-network` to compare the network against profile
 logistic regression and write `data/local/pga_neural_network_validation_metrics.csv`.
 Run `uv run --locked python scripts/evaluate_pga_profiles.py` for aggregate PCA
 and clustering evidence in the same local directory.
+Run `uv run --locked python scripts/evaluate_pga_final.py` to reproduce the
+John Deere leaderboard. Its separate `--final-test` mode records the reserved
+event scores and stops if a final report already exists. The
+[final results notebook](../notebooks/08-final-pga-evaluation.ipynb) uses the
+saved aggregate reports and runs without the season CSVs.
 The planned product will show the golfer's opening score and cut probability
-through the template's service
-once a model has been selected and packaged.
+through the template's service once the selected model has been packaged.
 
 ## Responsible-use boundary
 

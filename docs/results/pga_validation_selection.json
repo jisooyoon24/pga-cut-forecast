@@ -1,0 +1,185 @@
+{
+  "identity": {
+    "selection_sha256": "c1374bed0d267e08a0f128b78a2133e9b88db58b50d492eb7373e49c97f8344f",
+    "manifest_sha256": "d603abc12b40d8bc24484147e31c57c2241afec8643f0a6f643710ee2c52b0f7"
+  },
+  "selection": {
+    "cut": {
+      "validation_model": "KNN Round 1 profile (k=15)",
+      "algorithm": "uniform_knn_classifier",
+      "features": [
+        "round1_to_par",
+        "birdies",
+        "bogeys_or_worse"
+      ],
+      "standardize": true,
+      "decision_threshold": 0.5,
+      "parameters": {
+        "n_neighbors": 15
+      }
+    },
+    "round_two": {
+      "validation_model": "Linear regression",
+      "algorithm": "svd_linear_regression",
+      "features": [
+        "round1_to_par"
+      ],
+      "standardize": false
+    }
+  },
+  "leaderboard": [
+    {
+      "model": "KNN Round 1 profile (k=15)",
+      "primary_score": 0.15904952347093593,
+      "secondary_score": 0.7733391608391609,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Profile logistic regression",
+      "primary_score": 0.1647856279217023,
+      "secondary_score": 0.759965034965035,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "KNN score only (k=90)",
+      "primary_score": 0.16611138388058835,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Neural network",
+      "primary_score": 0.1667172470788647,
+      "secondary_score": 0.7522727272727273,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Student logistic regression",
+      "primary_score": 0.16677994191386217,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "KNN Round 1 profile (k=45)",
+      "primary_score": 0.16680909978679184,
+      "secondary_score": 0.7619755244755245,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "KNN score only (k=45)",
+      "primary_score": 0.16922264948518076,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Random forest",
+      "primary_score": 0.1706471602037442,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Gradient boosting",
+      "primary_score": 0.17069188790430306,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "KNN score only (k=15)",
+      "primary_score": 0.17117761735343084,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "KNN Round 1 profile (k=90)",
+      "primary_score": 0.17118275767255717,
+      "secondary_score": 0.7542832167832167,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Single profile tree",
+      "primary_score": 0.17386273208681088,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Student classification tree",
+      "primary_score": 0.17386273208681088,
+      "secondary_score": 0.7238636363636364,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Training make-cut rate",
+      "primary_score": 0.2525929968341503,
+      "secondary_score": 0.5,
+      "validation_rows": 153,
+      "task": "cut",
+      "primary_metric": "brier_score",
+      "secondary_metric": "balanced_accuracy_at_0_5"
+    },
+    {
+      "model": "Linear regression",
+      "primary_score": 2.319906483587829,
+      "secondary_score": 3.009266840863462,
+      "validation_rows": 153,
+      "task": "round_two",
+      "primary_metric": "mae_strokes",
+      "secondary_metric": "rmse_strokes"
+    },
+    {
+      "model": "Training median",
+      "primary_score": 2.3226510102951856,
+      "secondary_score": 3.0281047173393034,
+      "validation_rows": 153,
+      "task": "round_two",
+      "primary_metric": "mae_strokes",
+      "secondary_metric": "rmse_strokes"
+    },
+    {
+      "model": "Regression tree",
+      "primary_score": 2.32833068751362,
+      "secondary_score": 3.021690434549513,
+      "validation_rows": 153,
+      "task": "round_two",
+      "primary_metric": "mae_strokes",
+      "secondary_metric": "rmse_strokes"
+    }
+  ]
+}
