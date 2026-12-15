@@ -26,7 +26,8 @@ official 36-hole cut supplies the classification target.
 | Nearest neighbors | Make-the-cut classification | Yes | Compares neighborhoods formed from score alone with neighborhoods formed from score and hole outcomes | `notebooks/03-nearest-neighbors-cut-forecast.ipynb` |
 | Classification tree | Make-the-cut classification | Yes | Estimates cut probabilities within score ranges learned from training tournaments | `notebooks/01-round-one-cut-forecast.ipynb` |
 | Regression tree | Predict Round 2 scoring | Yes | Estimates mean Round 2 scores within learned Round 1 score bands | `notebooks/02-round-two-scoring.ipynb` |
-| Random forest and gradient boosting | Compare ensembles against single trees | Yes | Tests variance reduction and sequential residual fitting | Planned |
+| Random forest | Compare bootstrap aggregation against a single cut classifier | Yes | Tests whether averaging trees with randomly sampled split features improves cut probabilities | `notebooks/04-random-forest-cut-forecast.ipynb` |
+| Gradient boosting | Compare another ensemble against a single cut classifier | Yes | Tests whether sequential residual fitting improves cut probabilities | Planned |
 | Neural network | Make-the-cut classification | Yes | Tests whether nonlinear combinations of opening-round features improve forecasts | Planned |
 | K-means and DBSCAN | Explore opening-round profiles | Yes | Tests centroid-based and density-based groupings | Planned |
 | PCA | Summarize variation in opening-round profiles | Yes | Projects correlated features onto a smaller feature space | Planned |
@@ -46,6 +47,11 @@ profile with Round 1 score, birdies, and bogeys or worse. Fit the profile
 scaler on training golfers. Use validation Brier score to compare candidates
 and retain all six KNN results.
 
+Compare the random forest with a single Gini tree on the same three
+opening-round features and with the same maximum depth and leaf-size limit.
+The forest averages 64 bootstrap-trained trees and samples two candidate
+features per split with seed 438.
+
 For regression, predict Round 2 strokes minus the mean of completed Round 2
 scorecards in that event. Compute that mean only to define the outcome. Compare
 the models with the training median using mean absolute error in strokes and
@@ -57,8 +63,10 @@ Run `uv run --locked python scripts/evaluate_pga_cut.py` and
 `uv run --locked python scripts/evaluate_pga_round_two.py` to write the local
 modeling tables and validation metrics. Add `--compare-neighbors` to the cut
 experiment to include KNN and write `data/local/pga_knn_validation_metrics.csv`.
-The planned product will show the
-golfer's opening score and cut probability through the template's service
+Use `--compare-forest` to include the profile trees and write
+`data/local/pga_forest_validation_metrics.csv`.
+The planned product will show the golfer's opening score and cut probability
+through the template's service
 once a model has been selected and packaged.
 
 ## Responsible-use boundary

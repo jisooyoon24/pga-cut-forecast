@@ -82,13 +82,13 @@ def test_cut_validation_discards_missing_labels_and_ignores_test_outcomes() -> N
     assert result.predictions["player_id"].tolist() == [1, 2]
     assert result.metrics.loc[0, "brier_score"] == 0.25
 
-    # fixture is too small to split, so tree predicts the training rate
+    #fixture is too small to split, so tree predicts the training rate
     np.testing.assert_allclose(result.predictions["Student classification tree"], 0.5)
     pd.testing.assert_frame_equal(changed.metrics, result.metrics)
     pd.testing.assert_frame_equal(changed.predictions, result.predictions)
 
 
-def test_neighbor_comparison_uses_only_training_profiles_and_labels() -> None:
+def test_profile_comparisons_use_only_training_profiles_and_labels() -> None:
     dataset = pd.DataFrame(
         {
             "tournament_id": [1] * 100 + [2, 2, 3],
@@ -100,14 +100,18 @@ def test_neighbor_comparison_uses_only_training_profiles_and_labels() -> None:
             "partition": ["train"] * 100 + ["validation", "validation", "test"],
         }
     )
-    result = evaluate_cut_validation(dataset, compare_neighbors=True)
+    profiles = {"compare_neighbors": True, "compare_forest": True}
+    result = evaluate_cut_validation(dataset, **profiles)
     changed = dataset.copy()
     changed.loc[changed["partition"].eq("test"), ["birdies", "made_cut"]] = [0, 1]
     changed.loc[changed["partition"].eq("validation"), "made_cut"] = [1, 0]
-    rerun = evaluate_cut_validation(changed, compare_neighbors=True)
+    rerun = evaluate_cut_validation(changed, **profiles)
 
     candidates = result.metrics["model"]
     assert candidates.str.startswith("KNN").sum() == 6
+    assert {"Single profile tree", "Random forest"} <= set(candidates)
+    assert result.random_forest is not None
+    assert result.random_forest.n_features_in_ == 3
     score_column = "KNN score only (k=15)"
     np.testing.assert_allclose(result.predictions[score_column], [1.0, 0.0])
     pd.testing.assert_frame_equal(
