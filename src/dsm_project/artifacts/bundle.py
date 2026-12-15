@@ -32,15 +32,7 @@ def save_bundle(
     directory: str | Path,
 ) -> Path:
     """Write a model and human-readable metadata into one artifact directory."""
-
-    output = Path(directory)
-    output.mkdir(parents=True, exist_ok=True)
-    model_path = output / "model.joblib"
-    metadata_path = output / "metadata.json"
-    joblib.dump(result.estimator, model_path)
     metadata = {
-        "schema_version": 1,
-        "created_at": datetime.now(tz=UTC).isoformat(),
         "model_name": result.model_name,
         "task_name": result.task_name,
         "metric_name": result.metric_name,
@@ -50,9 +42,26 @@ def save_bundle(
         "feature_names": list(result.feature_names),
         "dataset": asdict(dataset.provenance),
         "configuration": str(config.path),
+    }
+    return save_fitted_bundle(result.estimator, metadata, directory)
+
+
+def save_fitted_bundle(
+    estimator: BaseEstimator, metadata: dict[str, Any], directory: str | Path
+) -> Path:
+    """Write a fitted estimator and its prediction metadata in the bundle format."""
+    output = Path(directory)
+    output.mkdir(parents=True, exist_ok=True)
+    record = {
+        **metadata,
+        "schema_version": 1,
+        "created_at": datetime.now(tz=UTC).isoformat(),
         "python_version": platform.python_version(),
     }
-    metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n")
+    joblib.dump(estimator, output / "model.joblib")
+    (output / "metadata.json").write_text(
+        json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     return output
 
 
