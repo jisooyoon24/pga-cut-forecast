@@ -46,8 +46,11 @@ class PrincipalComponentProjector(TransformerMixin, BaseEstimator):
         ):
             raise ValueError("n_components must fit within both training dimensions")
 
+        constant = np.all(array == array[0], axis=0)
         with np.errstate(over="ignore", invalid="ignore"):
             mean = array.mean(axis=0)
+            # Keep exact constants centered at zero despite rounding in the mean.
+            mean[constant] = array[0, constant]
             centered = array - mean
         if not np.isfinite(centered).all():
             raise ValueError("Centering overflowed. Scale the features.")

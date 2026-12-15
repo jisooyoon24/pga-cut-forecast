@@ -49,9 +49,10 @@ def test_pca_validates_state_and_supports_constant_data() -> None:
         model.inverse_transform([[0.0]])
     with pytest.raises(ValueError, match="n_components"):
         PrincipalComponentProjector(n_components=3).fit([[1.0], [2.0]])
-    model.fit([[2.0], [2.0]])
+    model.fit([[0.1], [0.1], [0.1]])
+    np.testing.assert_array_equal(model.explained_variance_, [0.0])
     np.testing.assert_array_equal(model.explained_variance_ratio_, [0.0])
-    np.testing.assert_array_equal(model.transform([[2.0]]), [[0.0]])
+    np.testing.assert_array_equal(model.transform([[0.1]]), [[0.0]])
     with pytest.raises(ValueError, match="column count"):
         model.inverse_transform([[0.0, 0.0]])
 
