@@ -27,7 +27,7 @@ official 36-hole cut supplies the classification target.
 | Classification tree | Make-the-cut classification | Yes | Estimates cut probabilities within score ranges learned from training tournaments | `notebooks/01-round-one-cut-forecast.ipynb` |
 | Regression tree | Predict Round 2 scoring | Yes | Estimates mean Round 2 scores within learned Round 1 score bands | `notebooks/02-round-two-scoring.ipynb` |
 | Random forest | Compare bootstrap aggregation against a single cut classifier | Yes | Tests whether averaging trees with randomly sampled split features improves cut probabilities | `notebooks/04-random-forest-cut-forecast.ipynb` |
-| Gradient boosting | Compare another ensemble against a single cut classifier | Yes | Tests whether sequential residual fitting improves cut probabilities | Planned |
+| Gradient boosting | Compare additive corrections with random-forest averaging | Yes | Fits a sequence of regression trees to Bernoulli pseudo-residuals to estimate cut probabilities | `notebooks/05-gradient-boosting-cut-forecast.ipynb` |
 | Neural network | Make-the-cut classification | Yes | Tests whether nonlinear combinations of opening-round features improve forecasts | Planned |
 | K-means and DBSCAN | Explore opening-round profiles | Yes | Tests centroid-based and density-based groupings | Planned |
 | PCA | Summarize variation in opening-round profiles | Yes | Projects correlated features onto a smaller feature space | Planned |
@@ -52,6 +52,11 @@ opening-round features and with the same maximum depth and leaf-size limit.
 The forest averages 64 bootstrap-trained trees and samples two candidate
 features per split with seed 438.
 
+Use the same three features to compare gradient boosting with the existing
+profile ensembles. Boosting starts at the training make-cut log-odds and
+uses 64 depth-two residual trees, a 20-golfer minimum in each child, and
+shrinkage of 0.25.
+
 For regression, predict Round 2 strokes minus the mean of completed Round 2
 scorecards in that event. Compute that mean only to define the outcome. Compare
 the models with the training median using mean absolute error in strokes and
@@ -65,6 +70,8 @@ modeling tables and validation metrics. Add `--compare-neighbors` to the cut
 experiment to include KNN and write `data/local/pga_knn_validation_metrics.csv`.
 Use `--compare-forest` to include the profile trees and write
 `data/local/pga_forest_validation_metrics.csv`.
+Use `--compare-boosting` to compare both ensembles and write
+`data/local/pga_boosting_validation_metrics.csv`.
 The planned product will show the golfer's opening score and cut probability
 through the template's service
 once a model has been selected and packaged.

@@ -16,6 +16,9 @@ def main() -> None:
     parser.add_argument(
         "--compare-forest", action="store_true", help="Compare profile tree models."
     )
+    parser.add_argument(
+        "--compare-boosting", action="store_true", help="Compare both ensembles."
+    )
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[1]
@@ -25,10 +28,13 @@ def main() -> None:
         dataset,
         compare_neighbors=args.compare_neighbors,
         compare_forest=args.compare_forest,
+        compare_boosting=args.compare_boosting,
     )
 
     dataset.to_csv(data / "pga_round1.csv", index=False)
-    if args.compare_forest:
+    if args.compare_boosting:
+        metrics_name = "pga_boosting_validation_metrics.csv"
+    elif args.compare_forest:
         metrics_name = "pga_forest_validation_metrics.csv"
     elif args.compare_neighbors:
         metrics_name = "pga_knn_validation_metrics.csv"

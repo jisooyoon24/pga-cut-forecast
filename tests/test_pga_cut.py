@@ -100,7 +100,7 @@ def test_profile_comparisons_use_only_training_profiles_and_labels() -> None:
             "partition": ["train"] * 100 + ["validation", "validation", "test"],
         }
     )
-    profiles = {"compare_neighbors": True, "compare_forest": True}
+    profiles = {"compare_neighbors": True, "compare_boosting": True}
     result = evaluate_cut_validation(dataset, **profiles)
     changed = dataset.copy()
     changed.loc[changed["partition"].eq("test"), ["birdies", "made_cut"]] = [0, 1]
@@ -109,9 +109,13 @@ def test_profile_comparisons_use_only_training_profiles_and_labels() -> None:
 
     candidates = result.metrics["model"]
     assert candidates.str.startswith("KNN").sum() == 6
-    assert {"Single profile tree", "Random forest"} <= set(candidates)
+    profile_models = {"Single profile tree", "Random forest", "Gradient boosting"}
+    assert profile_models <= set(candidates)
     assert result.random_forest is not None
     assert result.random_forest.n_features_in_ == 3
+    assert result.gradient_boosting is not None
+    assert result.gradient_boosting.n_features_in_ == 3
+    assert result.gradient_boosting.initial_logit_ == 0.0
     score_column = "KNN score only (k=15)"
     np.testing.assert_allclose(result.predictions[score_column], [1.0, 0.0])
     pd.testing.assert_frame_equal(
