@@ -66,6 +66,7 @@ def test_student_registry_exposes_only_explicit_implementations() -> None:
         "random_forest_classifier",
         "single_hidden_layer_classifier",
         "squared_error_regression_tree",
+        "svd_linear_regression",
         "uniform_knn_classifier",
     )
     estimator = create_student_algorithm(

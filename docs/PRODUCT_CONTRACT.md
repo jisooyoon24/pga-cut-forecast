@@ -21,7 +21,7 @@ official 36-hole cut supplies the classification target.
 
 | Course family | Project task | Applicable? | Mathematical justification | Evidence |
 | --- | --- | --- | --- | --- |
-| Linear regression | Forecast Round 2 strokes relative to the field | Yes | Fits a continuous target with an affine least-squares model | `notebooks/02-round-two-scoring.ipynb` uses the template's batch-gradient exemplar |
+| Linear regression | Forecast Round 2 strokes relative to the field | Yes | Uses a centered SVD to fit affine ordinary least squares | `notebooks/02-round-two-scoring.ipynb` |
 | Logistic regression | Estimate probability of making the cut | Yes | Bernoulli target and a probability forecast | `notebooks/01-round-one-cut-forecast.ipynb` |
 | Nearest neighbors | Make-the-cut classification | Yes | Compares neighborhoods formed from score alone with neighborhoods formed from score and hole outcomes | `notebooks/03-nearest-neighbors-cut-forecast.ipynb` |
 | Classification tree | Make-the-cut classification | Yes | Estimates cut probabilities within score ranges learned from training tournaments | `notebooks/01-round-one-cut-forecast.ipynb` |
