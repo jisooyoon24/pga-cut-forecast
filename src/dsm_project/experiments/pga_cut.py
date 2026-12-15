@@ -10,6 +10,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from dsm_project.algorithms.registry import create_student_algorithm
+from dsm_project.algorithms.student.boosting import LogisticGradientBoostingClassifier
 from dsm_project.algorithms.student.forests import RandomForestClassifier
 from dsm_project.algorithms.student.trees import GiniTreeClassifier
 
@@ -28,6 +29,7 @@ class CutValidationResult:
     training_make_cut_rate: float
     classification_tree: GiniTreeClassifier
     random_forest: RandomForestClassifier | None = None
+    gradient_boosting: LogisticGradientBoostingClassifier | None = None
 
 
 def evaluate_cut_validation(
@@ -35,6 +37,7 @@ def evaluate_cut_validation(
     *,
     compare_neighbors: bool = False,
     compare_forest: bool = False,
+    compare_boosting: bool = False,
 ) -> CutValidationResult:
     """Compare cut-probability forecasts on the existing tournament split.
 
@@ -48,6 +51,9 @@ def evaluate_cut_validation(
     compare_forest : bool, default=False
         Evaluate a single tree and a seeded random forest on the same
         three Round 1 features.
+    compare_boosting : bool, default=False
+        Evaluate gradient boosting alongside the two profile tree models
+        using the same Round 1 features.
 
     Returns
     -------
@@ -86,13 +92,22 @@ def evaluate_cut_validation(
     if compare_neighbors:
         forecasts.update(_neighbor_forecasts(train, validation, train_y))
     forest = None
-    if compare_forest:
-        profile_tree, forest = _fit_profile_trees(
-            train[ROUND_ONE_PROFILE_COLUMNS], train_y
-        )
+    boosting = None
+    if compare_forest or compare_boosting:
+        train_profiles = train[ROUND_ONE_PROFILE_COLUMNS]
+        profile_tree, forest = _fit_profile_trees(train_profiles, train_y)
         profiles = validation[ROUND_ONE_PROFILE_COLUMNS]
         forecasts["Single profile tree"] = profile_tree.predict_proba(profiles)[:, 1]
         forecasts["Random forest"] = forest.predict_proba(profiles)[:, 1]
+        if compare_boosting:
+            boosting = create_student_algorithm(
+                "logistic_gradient_boosting",
+                n_estimators=64,
+                learning_rate=0.25,
+                max_depth=2,
+                min_samples_leaf=20,
+            ).fit(train_profiles, train_y)
+            forecasts["Gradient boosting"] = boosting.predict_proba(profiles)[:, 1]
 
     predictions = validation[
         ["tournament_id", "player_id", "round1_to_par", "made_cut"]
@@ -112,7 +127,7 @@ def evaluate_cut_validation(
         )
     metrics = pd.DataFrame.from_records(records)
     return CutValidationResult(
-        metrics, predictions, len(train), base_rate, tree, forest
+        metrics, predictions, len(train), base_rate, tree, forest, boosting
     )
 
 

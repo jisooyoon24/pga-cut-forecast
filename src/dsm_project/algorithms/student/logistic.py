@@ -57,13 +57,7 @@ class BatchLogisticClassifier(ClassifierMixin, BaseEstimator):
             raise ValueError("tolerance must be nonnegative and finite")
 
         array = _validated_features(features)
-        labels = np.asarray(targets, dtype=float)
-        if labels.shape != (len(array),) or not np.array_equal(
-            np.unique(labels), [0.0, 1.0]
-        ):
-            raise ValueError(
-                "targets must have one binary label per row and both classes"
-            )
+        labels = _validated_binary_labels(targets, len(array))
 
         weights = np.zeros(array.shape[1])
         bias = 0.0
@@ -74,10 +68,7 @@ class BatchLogisticClassifier(ClassifierMixin, BaseEstimator):
                 raise ValueError(
                     "logits became non-finite. Scale features or lower the step size."
                 )
-            # logaddexp evaluates the Bernoulli loss without exponentiating logits.
-            losses.append(
-                float(np.logaddexp(0.0, (1.0 - 2.0 * labels) * logits).mean())
-            )
+            losses.append(_mean_bernoulli_loss(logits, labels))
             residual = _sigmoid(logits) - labels
             gradient = array.T @ residual / len(array)
             bias_gradient = float(residual.mean())
@@ -115,6 +106,20 @@ def _validated_features(features: ArrayLike) -> NDArray[np.float64]:
     if not np.isfinite(array).all():
         raise ValueError("feature values must be finite")
     return array
+
+
+def _validated_binary_labels(targets: ArrayLike, n_rows: int) -> NDArray[np.float64]:
+    labels = np.asarray(targets, dtype=float)
+    if labels.shape != (n_rows,) or not np.array_equal(np.unique(labels), [0.0, 1.0]):
+        raise ValueError("targets must have one binary label per row and both classes")
+    return labels
+
+
+def _mean_bernoulli_loss(
+    logits: NDArray[np.float64], labels: NDArray[np.float64]
+) -> float:
+    #logaddexp evaluates the Bernoulli loss without exponentiating logits
+    return float(np.logaddexp(0.0, (1.0 - 2.0 * labels) * logits).mean())
 
 
 def _sigmoid(logits: NDArray[np.float64]) -> NDArray[np.float64]:
