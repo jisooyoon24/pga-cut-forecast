@@ -1,4 +1,4 @@
-"""Export the 2025 Sony Open Round 1 modeling table."""
+"""exports the 2025 Sony Open Round 1 modeling table."""
 
 from pathlib import Path
 
@@ -11,14 +11,14 @@ CUT_STROKES = 137
 
 
 def build_sony_open_table(data_directory: Path) -> pd.DataFrame:
-    """Build the Round 1 table using the Sony Open's official cut."""
+    """Builds the Round 1 table using the Sony Open's official cut."""
     return build_round_one_table(
         data_directory, event_id=EVENT_ID, cut_strokes=CUT_STROKES
     )
 
 
 def main() -> None:
-    """Write the modeling table to the local data directory."""
+    """writes the modeling table to the local data directory."""
     data_directory = Path(__file__).resolve().parents[1] / "data" / "local"
     table = build_sony_open_table(data_directory)
     output_path = data_directory / "sony_open_round1.csv"

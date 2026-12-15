@@ -1,4 +1,4 @@
-"""Build tournament-level modeling tables from PGA Tour scorecards."""
+"""builds tournament-level modeling tables from PGA Tour scorecards."""
 
 from pathlib import Path
 
@@ -13,27 +13,24 @@ def build_round_one_table(
 ) -> pd.DataFrame:
     """Build one row per golfer with Round 1 features and a 36-hole cut label.
 
-    Parameters
-    ----------
+    Parameters:
     data_directory : Path
-        Directory containing the season's hole scores and leaderboard exports.
+    - Directory containing the season's hole scores and leaderboard exports.
     event_id : int
-        ESPN tournament identifier shared by the two exports.
+    - ESPN tournament identifier shared by the two exports.
     cut_strokes : int
-        Official maximum total strokes to make the cut after two rounds.
+    - Official maximum total strokes to make the cut after two rounds.
     season : int, default=2025
-        Year in the names of the two source files.
+    - Year in the names of the two source files.
 
-    Returns
-    -------
+    Returns:
     pandas.DataFrame
-        Golfer identifiers, Round 1 features, and a nullable ``made_cut`` label.
-        Golfers who did not complete Round 2 have a missing label.
+    - Golfer identifiers, Round 1 features, and a nullable ``made_cut`` label.
+    - Golfers who did not complete Round 2 have a missing label.
 
-    Raises
-    ------
+    Raises:
     ValueError
-        If the event is missing, the scorecards are invalid, or the Round 1
+    - If the event is missing, the scorecards are invalid, or the Round 1
         scorecards and leaderboard cannot be matched one-to-one.
     """
     holes = pd.read_csv(
@@ -55,7 +52,7 @@ def build_round_one_table(
     if not holes["hole"].between(1, HOLES_PER_ROUND).all():
         raise ValueError("The scorecards contain invalid hole numbers.")
 
-    # Turn Round 1 hole scores into features available at prediction time.
+    #turn round 1 hole scores into features available at prediction time.
     round1 = holes.loc[holes["round"].eq(1)].copy()
     if round1[["score", "par"]].isna().any().any():
         raise ValueError("A Round 1 hole is missing its score or par.")
@@ -79,7 +76,7 @@ def build_round_one_table(
     if not table["_merge"].eq("both").all():
         raise ValueError("Round 1 scorecards and leaderboard golfers do not match.")
 
-    # Use only completed Round 2 scorecards to determine the cut outcome.
+    #use only completed round 2 scorecards to determine the cut outcome
     round2 = (
         holes.loc[holes["round"].eq(2)]
         .groupby(JOIN_KEYS, as_index=False)

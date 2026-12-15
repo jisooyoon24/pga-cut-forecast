@@ -34,7 +34,7 @@ def test_sony_open_table_builds_round_one_features_and_cut_labels() -> None:
     assert table["birdies"].tolist() == [3, 3, 3]
     assert table["bogeys_or_worse"].tolist() == [1, 1, 1]
 
-    # checks 137 and 138 cut boundary, and withdrawal outcome
+    #checks 137 and 138 cut boundary, and withdrawal outcome
     expected_labels = pd.Series(
         [1, 0, pd.NA],
         index=pd.Index([101, 102, 103], name="player_id"),
@@ -58,7 +58,7 @@ def test_round_one_table_uses_the_requested_event_and_cut(tmp_path: Path) -> Non
     ).set_index("player_id")
 
     assert table["tournament_id"].tolist() == [other_event_id] * 3
-    # The golfer at 138 missed the Sony cut and makes this event's cut.
+    #golfer at 138 missed the Sony cut and makes this event's cut.
     assert table.loc[101, "made_cut"] == 1
     assert table.loc[102, "made_cut"] == 1
     assert pd.isna(table.loc[103, "made_cut"])
