@@ -2,7 +2,7 @@
 
 ## Identity and provenance
 
-- **Dataset name** — PGA Tour 2025 Round 1 cut-forecast dataset.
+- **Dataset name** — PGA Tour 2025 Round 1 forecast dataset.
 - **Source owner** — ESPN supplies the scores and leaderboard. The PGA Tour
   provides official round reports for verification.
 - **Retrieval method and date** — Downloaded two 2025 season CSVs from
@@ -45,11 +45,16 @@
 | `birdies` | Number of Round 1 holes played exactly one stroke under par. |
 | `bogeys_or_worse` | Number of Round 1 holes played at least one stroke over par. |
 | `made_cut` | `1` for a 36-hole total at or below the event's cut line, `0` for a higher total, and blank when Round 2 is incomplete. |
+| `round2_strokes` | Total strokes across 18 completed Round 2 holes. Available only in the regression table and blank for incomplete rounds. |
+| `round2_vs_field` | Regression target in strokes. Subtract the tournament's mean among completed Round 2 scorecards from the golfer's Round 2 total. Negative values are better than the field average. |
 | `tournament_name`, `event_date`, `partition` | Event metadata for identification, chronological splitting, and evaluation. |
 
 The feature columns use scores and pars from Round 1 only. Round 2 scores and
-the official cut line determine the target. Use completed outcomes for
-supervised cut prediction.
+the official cut line determine the cut outcome. The same completed scorecards
+supply the regression outcome, regardless of whether the golfer made the cut.
+The realized Round 2 field average defines the regression target after the
+round and is unavailable at forecast time. Incomplete rounds stay visible
+in the audit and are excluded from supervised scoring.
 
 | Event | ESPN ID | Cut strokes | Made | Missed | Incomplete Round 2 |
 | --- | --- | --- | --- | --- | --- |
@@ -101,6 +106,12 @@ table.to_csv(data / "mexico_open_round1.csv", index=False)
 Run `uv run --locked python scripts/evaluate_pga_cut.py` to build the modeling
 table and reproduce the first validation comparison. It writes
 `pga_round1.csv` and `pga_cut_validation_metrics.csv` under `data/local/`.
+
+Run `uv run --locked python scripts/evaluate_pga_round_two.py` to build the
+regression development table and reproduce its validation comparison. It
+writes `pga_round2.csv` and `pga_round2_validation_metrics.csv` under
+`data/local/`. The regression builder uses the four training events and John
+Deere validation event. Wyndham and Procore are reserved for final evaluation.
 
 ## Representativeness and limitations
 
