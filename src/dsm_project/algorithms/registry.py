@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from dsm_project.algorithms.linear import BatchLinearRegressor
+from dsm_project.algorithms.student.forests import RandomForestClassifier
 from dsm_project.algorithms.student.logistic import BatchLogisticClassifier
 from dsm_project.algorithms.student.neighbors import UniformKNNClassifier
 from dsm_project.algorithms.student.trees import (
@@ -22,6 +23,7 @@ STUDENT_ALGORITHMS: dict[str, EstimatorFactory] = {
     "batch_linear_regression": BatchLinearRegressor,
     "batch_logistic_regression": BatchLogisticClassifier,
     "gini_classification_tree": GiniTreeClassifier,
+    "random_forest_classifier": RandomForestClassifier,
     "squared_error_regression_tree": SquaredErrorTreeRegressor,
     "uniform_knn_classifier": UniformKNNClassifier,
 }

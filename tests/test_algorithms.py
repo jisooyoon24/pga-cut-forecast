@@ -59,6 +59,7 @@ def test_student_registry_exposes_only_explicit_implementations() -> None:
         "batch_linear_regression",
         "batch_logistic_regression",
         "gini_classification_tree",
+        "random_forest_classifier",
         "squared_error_regression_tree",
         "uniform_knn_classifier",
     )

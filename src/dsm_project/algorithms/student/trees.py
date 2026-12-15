@@ -1,6 +1,6 @@
 """Greedy classification and regression trees for numeric features."""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from numbers import Integral
 from typing import Self
@@ -45,6 +45,11 @@ class GiniTreeClassifier(ClassifierMixin, BaseEstimator):
         Maximum splits on a path from the root to a leaf.
     min_samples_leaf : int, default=1
         Minimum number of training rows allowed in each child of a split.
+    max_features : int or None, default=None
+        Number of candidate features sampled independently at each split.
+        None searches all features.
+    random_state : int or None, default=None
+        Seed for feature sampling. None uses a fresh random seed.
 
     Attributes
     ----------
@@ -56,9 +61,18 @@ class GiniTreeClassifier(ClassifierMixin, BaseEstimator):
         Fitted root node containing either a decision or leaf probabilities.
     """
 
-    def __init__(self, *, max_depth: int = 2, min_samples_leaf: int = 1) -> None:
+    def __init__(
+        self,
+        *,
+        max_depth: int = 2,
+        min_samples_leaf: int = 1,
+        max_features: int | None = None,
+        random_state: int | None = None,
+    ) -> None:
         self.max_depth = max_depth
         self.min_samples_leaf = min_samples_leaf
+        self.max_features = max_features
+        self.random_state = random_state
 
     def fit(self, features: ArrayLike, targets: ArrayLike) -> Self:
         """Grow a tree from finite numeric features and one class label per row."""
@@ -70,8 +84,10 @@ class GiniTreeClassifier(ClassifierMixin, BaseEstimator):
             raise ValueError("targets must contain one class label per feature row")
         check_classification_targets(labels)
         classes, encoded = np.unique(labels, return_inverse=True)
+        feature_count = _candidate_feature_count(self.max_features, array.shape[1])
+        rng = _tree_rng(self.random_state)
 
-        root = self._grow(array, encoded, len(classes), depth=0)
+        root = self._grow(array, encoded, len(classes), feature_count, rng, depth=0)
         self.classes_ = classes
         self.n_features_in_ = array.shape[1]
         self.tree_ = root
@@ -97,6 +113,8 @@ class GiniTreeClassifier(ClassifierMixin, BaseEstimator):
         features: NDArray[np.float64],
         targets: NDArray[np.intp],
         n_classes: int,
+        feature_count: int,
+        rng: np.random.Generator,
         depth: int,
     ) -> _Split[_Leaf] | _Leaf:
         counts = np.bincount(targets, minlength=n_classes)
@@ -107,17 +125,39 @@ class GiniTreeClassifier(ClassifierMixin, BaseEstimator):
         ):
             return _Leaf(counts / len(targets))
 
-        split = _best_gini_split(features, targets, counts, self.min_samples_leaf)
+        candidate_features = None
+        if feature_count < features.shape[1]:
+            chosen = rng.choice(features.shape[1], size=feature_count, replace=False)
+            candidate_features = sorted(chosen.tolist())
+
+        split = _best_gini_split(
+            features, targets, counts, self.min_samples_leaf, candidate_features
+        )
         if split is None:
             return _Leaf(counts / len(targets))
 
         feature, threshold = split
         left = features[:, feature] <= threshold
+        child_depth = depth + 1
         return _Split(
             feature,
             threshold,
-            self._grow(features[left], targets[left], n_classes, depth + 1),
-            self._grow(features[~left], targets[~left], n_classes, depth + 1),
+            self._grow(
+                features[left],
+                targets[left],
+                n_classes,
+                feature_count,
+                rng,
+                child_depth,
+            ),
+            self._grow(
+                features[~left],
+                targets[~left],
+                n_classes,
+                feature_count,
+                rng,
+                child_depth,
+            ),
         )
 
 
@@ -207,6 +247,28 @@ def _validate_growth_limits(max_depth: int, min_samples_leaf: int) -> None:
             raise ValueError(f"{name} must be a positive integer")
 
 
+def _candidate_feature_count(max_features: int | None, n_features: int) -> int:
+    if max_features is None:
+        return n_features
+    if (
+        isinstance(max_features, bool)
+        or not isinstance(max_features, Integral)
+        or not 1 <= max_features <= n_features
+    ):
+        raise ValueError("max_features must be an integer from 1 to the feature count")
+    return int(max_features)
+
+
+def _tree_rng(random_state: int | None) -> np.random.Generator:
+    if random_state is not None and (
+        isinstance(random_state, bool)
+        or not isinstance(random_state, Integral)
+        or random_state < 0
+    ):
+        raise ValueError("random_state must be a nonnegative integer or None")
+    return np.random.default_rng(random_state)
+
+
 def _prediction_features(features: ArrayLike, n_features: int) -> NDArray[np.float64]:
     array = check_array(features, dtype=np.float64)
     if array.shape[1] != n_features:
@@ -224,11 +286,16 @@ def _leaf_for_row[Leaf](
 
 
 def _split_candidates(
-    features: NDArray[np.float64], min_samples_leaf: int
+    features: NDArray[np.float64],
+    min_samples_leaf: int,
+    candidate_features: Iterable[int] | None = None,
 ) -> Iterator[tuple[int, NDArray[np.intp], NDArray[np.intp]]]:
     #position= number of sorted rows that would go to the left
     positions = np.arange(min_samples_leaf, len(features) - min_samples_leaf + 1)
-    for feature in range(features.shape[1]):
+    indices = (
+        range(features.shape[1]) if candidate_features is None else candidate_features
+    )
+    for feature in indices:
         order = np.argsort(features[:, feature], kind="stable")
         values = features[order, feature]
         distinct = positions[values[positions - 1] < values[positions]]
@@ -251,10 +318,12 @@ def _best_gini_split(
     targets: NDArray[np.intp],
     counts: NDArray[np.intp],
     min_samples_leaf: int,
+    candidate_features: Iterable[int] | None = None,
 ) -> tuple[int, float] | None:
     best_impurity = float(_gini(counts[None, :])[0])
     best_split = None
-    for feature, order, distinct in _split_candidates(features, min_samples_leaf):
+    candidates = _split_candidates(features, min_samples_leaf, candidate_features)
+    for feature, order, distinct in candidates:
         #prefix counts let us score all valid thresholds after sorting once
         indicators = targets[order, None] == np.arange(len(counts))
         left = np.cumsum(indicators, axis=0)[distinct - 1]
@@ -286,7 +355,7 @@ def _best_squared_error_split(
         right_size = len(targets) - left_size
         right_sum = prefix[-1] - left_sum
         mean_difference = left_sum / left_size - right_sum / right_size
-        # The between-child sum of squares equals the reduction in SSE.
+        #the between-child sum of squares equals the reduction in SSE
         gain = (left_size / len(targets)) * right_size * mean_difference**2
         highest = float(gain.max())
         if highest <= best_gain or np.isclose(highest, best_gain, rtol=1e-12, atol=0.0):
