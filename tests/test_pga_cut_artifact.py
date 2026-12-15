@@ -122,6 +122,7 @@ def test_pga_service_uses_the_bundle_positive_class(packaging_inputs):
         assert response.status_code == 200
         prediction = response.json()
         assert prediction["request_id"]
+        assert response.headers["X-Request-ID"] == prediction["request_id"]
         assert prediction["model_version"] == "pga-cut-v1"
         assert prediction["make_cut_probability"] == pytest.approx(expected)
 
@@ -134,4 +135,13 @@ def test_pga_service_uses_the_bundle_positive_class(packaging_inputs):
             {"round1_to_par": -3, "birdies": 4},
         )
         for invalid in invalid_scorecards:
-            assert client.post("/predict", json=invalid).status_code == 422
+            rejected = client.post("/predict", json=invalid)
+            assert rejected.status_code == 422
+            assert rejected.headers["X-Request-ID"]
+        metrics = client.get("/metrics").json()
+        assert metrics["artifact_version"] == "pga-cut-v1"
+        assert metrics["prediction_requests"] == 7
+        assert metrics["successful_predictions"] == 1
+        assert metrics["validation_errors"] == 6
+        assert metrics["server_errors"] == 0
+        assert metrics["mean_latency_ms"] >= 0
