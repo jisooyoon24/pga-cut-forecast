@@ -10,27 +10,25 @@ from sklearn.base import BaseEstimator, ClassifierMixin
 class BatchLogisticClassifier(ClassifierMixin, BaseEstimator):
     """Fit unregularized binary logistic regression by batch gradient descent.
 
-    Parameters
-    ----------
+    Parameters:
     learning_rate : float, default=0.1
-        Positive gradient-descent step size. Standardize features for fitting.
+    - Positive gradient-descent step size. Standardize features for fitting.
     max_iterations : int, default=2000
-        Maximum number of gradient evaluations.
+    - Maximum number of gradient evaluations.
     tolerance : float, default=1e-8
-        Stop when the Euclidean norm of the gradient reaches this threshold.
+    - Stop when the Euclidean norm of the gradient reaches this threshold.
 
-    Attributes
-    ----------
+    Attributes: 
     coef_ : ndarray of shape (n_features,)
-        Fitted weights for the affine log-odds.
+    - Fitted weights for the affine log-odds.
     intercept_ : float
-        Fitted log-odds for a row of zero-valued features.
+    - Fitted log-odds for a row of zero-valued features.
     classes_ : ndarray of shape (2,)
-        Probability column order, always zero then one.
+    - Probability column order, always zero then one.
     loss_history_ : ndarray
-        Mean Bernoulli negative log-likelihood evaluated during fitting.
+    - Mean Bernoulli negative log-likelihood evaluated during fitting.
     n_features_in_ : int
-        Number of features expected for prediction.
+    - Number of features expected for prediction.
     """
 
     def __init__(
