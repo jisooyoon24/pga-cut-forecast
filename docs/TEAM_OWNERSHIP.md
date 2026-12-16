@@ -2,8 +2,7 @@
 
 ## Participant
 
-- `jisooyoon24` — solo project owner. Owns project scope, data access and
-  validation, notebook reports, algorithm evidence, reviews, and maintenance.
+- `jisooyoon24` 
 
 ## Integration decisions
 
