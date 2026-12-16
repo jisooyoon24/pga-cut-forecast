@@ -1,25 +1,26 @@
 # Team ownership and integration
 
-## Participants
+## Participant
 
-List GitHub handles only. Do not include student IDs, grades, accommodations,
-or private feedback.
+- `jisooyoon24` — solo project owner. Owns project scope, data access and
+  validation, notebook reports, algorithm evidence, reviews, and maintenance.
 
-## Shared core
+## Integration decisions
 
-Describe decisions, reviews, and integration work owned jointly by the team.
+The project kept all golfers from one event in the same chronological
+partition. PR #18 froze two approaches on John Deere and recorded only
+aggregate test results for Wyndham and Procore. The held-out comparison
+supported advancing KNN to the analyst prototype and retaining the median
+as the practical Round 2 scoring baseline.
 
-## Individual vertical slices
+PR #19 packaged the fitted KNN and scaler for local use. The fit retains
+training profiles, so the repository records the configuration and build
+process and keeps the fitted model outside Git. The product container
+uses a mounted bundle, with a synthetic bundle for automated checks.
 
-For each participant, record the user or scientific need, owned interfaces,
-tests, documentation, operations, related issues and pull requests, and
-dependencies on teammates.
+## Maintenance
 
-## Integration and conflict history
-
-Summarize at least one consequential integration decision. Explain competing
-intentions, evidence used, and the resulting contract.
-
-## Maintenance responsibility
-
-State who investigates defects in each component through final review.
+The owner reviews ingestion changes against official cut counts and the
+dataset card, service changes against API and container checks, and model
+changes against the documented fit and evaluation boundary. Operational
+diagnosis follows the [operations runbook](OPERATIONS.md).

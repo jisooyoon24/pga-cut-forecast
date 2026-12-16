@@ -1,17 +1,14 @@
 """Serve the cut probability for a completed PGA opening-round scorecard."""
 
-import logging
 from typing import Self
-from uuid import uuid4
 
 import pandas as pd
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dsm_project.artifacts import ModelBundle
 from dsm_project.data.round_one import HOLES_PER_ROUND, ROUND_ONE_PROFILE_COLUMNS
 
-LOGGER = logging.getLogger("dsm_project.service")
 PGA_CUT_TASK = "pga_cut_probability"
 
 
@@ -61,16 +58,11 @@ def cut_prediction_router(bundle: ModelBundle) -> APIRouter:
     router = APIRouter()
 
     @router.post("/predict", response_model=CutProbability)
-    def predict(scorecard: RoundOneScorecard) -> CutProbability:
+    def predict(scorecard: RoundOneScorecard, request: Request) -> CutProbability:
         frame = pd.DataFrame([scorecard.model_dump()], columns=features)
         probability = bundle.estimator.predict_proba(frame)[0, positive_index]
-        request_id = str(uuid4())
-        LOGGER.info(
-            "PGA cut probability estimated",
-            extra={"request_id": request_id, "model_version": model_version},
-        )
         return CutProbability(
-            request_id=request_id,
+            request_id=request.state.request_id,
             model_name=model_name,
             model_version=model_version,
             make_cut_probability=float(probability),

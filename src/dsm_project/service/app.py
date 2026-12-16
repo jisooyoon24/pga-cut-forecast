@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from dsm_project.artifacts import load_bundle
+from dsm_project.monitoring.pga import instrument_pga_predictions
 from dsm_project.service.pga_cut import PGA_CUT_TASK, cut_prediction_router
 
 LOGGER = logging.getLogger("dsm_project.service")
@@ -63,6 +64,9 @@ def create_app(artifact_directory: str | Path) -> FastAPI:
         return dict(bundle.metadata)
 
     if is_pga_cut:
+        instrument_pga_predictions(
+            app, artifact_version=bundle.metadata["model_version"]
+        )
         app.include_router(cut_prediction_router(bundle))
         return app
 
